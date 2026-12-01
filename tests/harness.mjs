@@ -19,6 +19,8 @@ const EXPORTS = [
   "batchDays", "batchDiff", "applyBatch", "batchGoWeek", "defaultBatchWeek", "regenSeriesFrom", "autoPlace", "solveBatch",
   "viewBatchCard", "viewPuzzleGrid", "mondayOf", "durChoices", "remapAvailability",
   "meetingHue", "meetingColor", "meetingColorPastel", "calSwitchMode",
+  /* 종료일 없는 반복 */
+  "openHorizon", "isOpenRecur", "fillSeries", "topUpOpenSeries", "openAllSeries", "fixedRecurIds",
 ];
 
 function installDomStubs() {

@@ -1082,6 +1082,9 @@
   .mt-type{font-size:10.5px;font-weight:700;color:#fff;background:var(--pc,var(--accent));
     border-radius:999px;padding:2px 8px;white-space:nowrap;}
   .mt-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center;}
+  .mt-end{display:flex;gap:6px;align-items:center;}
+  .agg-edit-field .mt-end select{width:auto;flex:1 1 0;} .agg-edit-field .mt-end input{width:auto;flex:1 1 0;}
+  .mt-openall{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;}
   .mtg-wrap{overflow:auto;max-height:60vh;border:1px solid var(--line);border-radius:var(--r-sm);
     background:var(--surface);overscroll-behavior:contain;-webkit-overflow-scrolling:touch;}
   .mtg{border-collapse:collapse;width:100%;}
@@ -1583,6 +1586,13 @@ const RECUR_OPTS=[['w1','매주'],['w2','격주'],['','반복 없음 (한 번만
 const RECUR_LABEL={w1:'매주',w2:'격주'};
 const recurKey=mt=>mt?.recurrence?.freq==='weekly'?(Number(mt.recurrence.interval)===2?'w2':'w1'):'';
 const recurStepDays=k=>k==='w2'?14:7;
+/* 종료일 없는 반복('계속') — 끝이 없으니 회차는 늘 오늘부터 4개월 앞까지만 실제 일정으로 만들어 둔다.
+   앱을 열 때마다 topUpOpenSeries()가 모자란 만큼 이어 붙인다 (recurrence.filledUntil = 어디까지 만들었나) */
+const OPEN_MONTHS=4;
+const isOpenRecur=mt=>!!recurKey(mt)&&mt.recurrence.open===true;
+function openHorizon(){ const d=new Date(); d.setHours(0,0,0,0); d.setMonth(d.getMonth()+OPEN_MONTHS); return fmtDate(d); }
+const seriesEndDs=mt=>isOpenRecur(mt)?openHorizon():(mt?.recurrence?.until||'');
+const recurEndLabel=mt=>isOpenRecur(mt)?'계속':(mt.recurrence?.until?`${mdLabel(mt.recurrence.until)}까지`:'');
 
 /* ---------------- 설정/파생 ---------------- */
 const cfgSlot=()=>Number(state.settings.slotMinutes)||30;
@@ -1676,8 +1686,13 @@ function watchConnection(){
 }
 let _renderTimer=null;
 function queueRender(){ clearTimeout(_renderTimer); _renderTimer=setTimeout(render,30); }
+let _topUpDone=false;
 function subscribeAll(){
-  const bind=(path,key)=>FB.onValue(R(path),s=>{ state[key]=s.val()||{}; state.loading=false; queueRender(); });
+  const got={};
+  const bind=(path,key)=>FB.onValue(R(path),s=>{ state[key]=s.val()||{}; state.loading=false; got[key]=true;
+    /* 미팅·회차가 둘 다 들어온 뒤 한 번 — '계속' 반복 회차를 4개월 앞까지 채운다 */
+    if(!_topUpDone&&got.meetings&&got.events){ _topUpDone=true; setTimeout(topUpOpenSeries,0); }
+    queueRender(); });
   bind('settings','settings'); bind('members','members'); bind('semesters','semesters');
   bind('projects','projects'); bind('meetings','meetings'); bind('events','events');
   bind('exceptions','exceptions'); bind('availability','availability');
@@ -2054,6 +2069,7 @@ function regenSeriesFrom(mtid,from,s,e){
   });
   const upd={status:'confirmed',confirmedStart:s,confirmedEnd:e,confirmedEventId:occurrencesOf(mtid)[0]||null};
   state.meetings[mtid]={...mt,...upd}; FB.update(R('meetings/'+mtid),upd).catch(wErr);
+  if(isOpenRecur(mt)) markFilled(mtid,seriesEndDs(mt));
   return starts.length;
 }
 function moveSeriesFrom(mtid,evid,s,e){
@@ -2149,8 +2165,6 @@ function applyBatch(){
   const b=state.batch; if(!b) return;
   const {add,move,drop}=batchDiff();
   if(!add.length&&!move.length&&!drop.length){toast('바뀐 것이 없습니다');return;}
-  const sem=state.semesters[activeSemesterId()];
-  const until=(sem&&sem.endDate)||defaultRecurUntil();
   const lines=[];
   if(add.length) lines.push(`새로 확정 ${add.length}개`);
   if(move.length) lines.push(`시간 변경 ${move.length}개`);
@@ -2158,13 +2172,13 @@ function applyBatch(){
   /* 시간 변경은 '보고 있는 주부터'다 — 그 전 회차(지난 기록 포함)는 그대로 둔다 */
   const fromMs=Math.max(new Date(b.week+'T00:00:00').getTime(),Date.now());
   if(!confirm(`${lines.join(' · ')}\n\n`
-    +(add.length&&b.repeat?`새로 확정하는 미팅은 ${mdLabel(until)}까지 매주 회차가 만들어집니다.\n`:'')
+    +(add.length&&b.repeat?`새로 확정하는 미팅은 종료일 없이 매주 반복됩니다 — 회차는 ${OPEN_MONTHS}개월 앞까지 만들어 두고 자동으로 늘어납니다.\n`:'')
     +(move.length?`시간을 바꾼 미팅은 ${mdLabel(b.week)} 주부터 회차를 다시 만듭니다 — 그 전 회차는 그대로이고, 이후에 그 주만 조정·취소했던 내용은 사라집니다.\n`:'')
     +(drop.length?`보드에서 뺀 ${drop.map(id=>state.meetings[id].title).join(', ')}은(는) 회차가 지워지고 조율 상태로 돌아갑니다.`:''))) return;
   add.forEach(id=>{
     const mt=state.meetings[id], pl=b.placed[id];
     if(b.repeat&&!recurKey(mt)){
-      const rec={freq:'weekly',interval:1,until};
+      const rec={freq:'weekly',interval:1,until:null,open:true};
       state.meetings[id]={...mt,recurrence:rec};        // 낙관적 — confirmMeeting이 바로 읽는다
       FB.update(R('meetings/'+id),{recurrence:rec}).catch(wErr);
     }else if(!b.repeat&&recurKey(mt)){
@@ -2291,7 +2305,9 @@ function saveMeetingDraft(){
   }
   const id=d.id||genId('mt');
   const rk=d.recur||'';
-  if(rk&&!d.recurUntil){toast('반복 종료일을 정해주세요');return;}
+  const open=d.recurOpen!==false;
+  if(rk&&!open&&!d.recurUntil){toast('반복 종료일을 정해주세요');return;}
+  const prevRec=state.meetings[id]?.recurrence||null;
   const obj={title,type:d.type||'meeting',participants:d.participants||{},
     leads:Object.fromEntries(Object.keys(d.leads||{})
       .filter(m=>d.leads[m]&&d.participants?.[m]).map(m=>[m,true])),
@@ -2299,8 +2315,13 @@ function saveMeetingDraft(){
     durationMin:Number(d.durationMin)||60,rangeStart:d.rangeStart,rangeEnd:d.rangeEnd,
     projectId:d.projectId||'',location:String(d.location||'').trim(),
     description:String(d.description||'').trim(),
-    recurrence:rk?{freq:'weekly',interval:rk==='w2'?2:1,until:d.recurUntil}:null,
+    recurrence:rk?{freq:'weekly',interval:rk==='w2'?2:1,until:open?null:d.recurUntil,open,
+      ...(prevRec?.filledUntil?{filledUntil:prevRec.filledUntil}:{})}:null,
     status:d.status||'planning',ts:d.ts||Date.now()};
+  if(d.id&&d.status==='confirmed'&&rk&&!open){
+    const n=futureBeyond(d.id,d.recurUntil).length;
+    if(n&&!confirm(`반복 종료일을 ${mdLabel(d.recurUntil)}로 당기면 그 뒤의 회차 ${n}개가 지워집니다. 계속할까요?`)) return;
+  }
   state.meetings[id]={...(state.meetings[id]||{}),...obj};
   FB.update(R('meetings/'+id),obj).catch(wErr);
   if(d.id&&d.status==='confirmed') syncSeries(d.id,obj);
@@ -2316,19 +2337,22 @@ function syncSeries(mtid,obj){
     FB.update(R('events/'+evid),{title:obj.title,type:obj.type,participants:obj.participants,
       leads:obj.leads||{},leadId:null,projectId:obj.projectId,location:obj.location}).catch(wErr);
   });
-  /* 반복 종료일을 늘렸으면 모자란 회차를 이어서 만든다 */
-  const rk=recurKey(obj); if(!rk||!ids.length) return;
-  const last=state.events[ids[ids.length-1]];
-  const dur=Number(last.end)-Number(last.start);
-  const endMs=new Date(obj.recurrence.until+'T23:59:59').getTime();
-  const stepMs=recurStepDays(rk)*86400000;
-  let t=Number(last.start)+stepMs, made=0;
-  while(t<=endMs&&made<60){
-    const evid=genId('ev');
-    FB.set(R('events/'+evid),occEvent(obj,mtid,t,t+dur)).catch(wErr);
-    t+=stepMs; made++;
-  }
-  if(made) toast(`회차 ${made}개를 이어서 만들었습니다`);
+  const mt=state.meetings[mtid];
+  if(!recurKey(mt)||!ids.length) return;
+  const endDs=seriesEndDs(mt);
+  /* 종료일을 당겼으면 그 뒤의 아직 오지 않은 회차를 지운다 (saveMeetingDraft가 먼저 확인을 받는다) */
+  const cut=futureBeyond(mtid,endDs);
+  cut.forEach(id=>{ FB.remove(R('events/'+id)).catch(wErr); delete state.events[id]; });
+  if(cut.length||(mt.recurrence.filledUntil||'')>endDs) markFilled(mtid,endDs);
+  /* 늘렸거나 '계속'으로 바꿨으면 모자란 회차를 이어서 만든다 */
+  const made=fillSeries(mtid,endDs);
+  if(made||cut.length) toast([made?`회차 ${made}개를 이어서 만들었습니다`:'',cut.length?`종료일 뒤 회차 ${cut.length}개를 지웠습니다`:''].filter(Boolean).join(' · '));
+}
+/* 종료일 뒤에 있는, 아직 오지 않은 회차 */
+function futureBeyond(mtid,endDs){
+  if(!endDs) return [];
+  const endMs=new Date(endDs+'T23:59:59').getTime(), now=Date.now();
+  return occurrencesOf(mtid).filter(id=>{const st=Number(state.events[id].start);return st>endMs&&st>=now;});
 }
 function deleteMeeting(mtid){
   const mt=state.meetings[mtid]; if(!mt) return;
@@ -2357,10 +2381,77 @@ function occurrencesOf(mtid){
 function removeSeriesEvents(mtid){
   occurrencesOf(mtid).forEach(id=>{ FB.remove(R('events/'+id)).catch(wErr); delete state.events[id]; });
 }
+/* 회차를 어디까지 만들어 뒀는지 기록 — 이 뒤만 채우므로 지운 회차가 되살아나지 않는다 */
+function markFilled(mtid,ds){
+  const mt=state.meetings[mtid]; if(!mt?.recurrence) return;
+  state.meetings[mtid]={...mt,recurrence:{...mt.recurrence,filledUntil:ds}};
+  FB.update(R(`meetings/${mtid}/recurrence`),{filledUntil:ds}).catch(wErr);
+}
+/* 반복 회차를 toDs까지 이어 만든다. 요일·시각은 마지막 '정규' 회차 기준이다
+   (그 주만 옮긴 회차·그 주에 추가한 회차의 시간이 이후로 번지지 않게).
+   이미 만든 범위(filledUntil, 없으면 마지막 회차 날짜) 뒤만 채운다.
+   새 회차 id는 '미팅id_날짜'로 정해서 두 브라우저가 동시에 채워도 같은 키에 같은 값이 써진다. */
+function fillSeries(mtid,toDs){
+  const mt=state.meetings[mtid], rk=recurKey(mt);
+  if(!rk||mt.status!=='confirmed'||!toDs) return 0;
+  const ids=occurrencesOf(mtid);
+  const evs=ids.map(id=>state.events[id]);
+  const reg=evs.filter(ev=>!ev.moved&&!ev.extra);
+  const anc=reg[reg.length-1]||evs[evs.length-1];
+  let s0, dur;
+  if(anc){ s0=Number(anc.start); dur=Number(anc.end)-s0; }
+  else if(mt.confirmedStart){ s0=Number(mt.confirmedStart); dur=Number(mt.confirmedEnd)-s0; }
+  else return 0;
+  const lastDs=evs.reduce((m,ev)=>{const d=ev.seriesDate||fmtDate(new Date(Number(ev.start)));return d>m?d:m;},'');
+  const filled=mt.recurrence.filledUntil||lastDs||fmtDate(new Date(s0));
+  if(filled>=toDs) return 0;
+  const step=recurStepDays(rk)*86400000;
+  const after=Math.max(new Date(filled+'T23:59:59').getTime(),s0);
+  const endMs=new Date(toDs+'T23:59:59').getTime();
+  let t=s0, made=0, guard=0;
+  while(t<=after) t+=step;
+  for(;t<=endMs&&guard<200;t+=step,guard++){
+    const id=`ev_${mtid}_${fmtDate(new Date(t)).replace(/-/g,'')}`;
+    if(state.events[id]) continue;
+    const obj=occEvent(mt,mtid,t,t+dur);
+    state.events[id]=obj; FB.set(R('events/'+id),obj).catch(wErr); made++;
+  }
+  markFilled(mtid,toDs);
+  return made;
+}
+/* 앱을 열 때 한 번 — '계속' 미팅의 회차를 오늘부터 4개월 앞까지 채운다 */
+function topUpOpenSeries(){
+  const to=openHorizon(); let made=0;
+  for(const mtid in state.meetings){
+    const mt=state.meetings[mtid];
+    if(mt?.status==='confirmed'&&isOpenRecur(mt)) made+=fillSeries(mtid,to);
+  }
+  if(made) console.log(`[series] 계속 반복 회차 ${made}개를 ${to}까지 이어 만들었습니다`);
+  return made;
+}
+/* 종료일이 있는 반복 미팅 — 한 번에 '계속'으로 돌리는 대상 */
+const fixedRecurIds=()=>Object.keys(state.meetings).filter(id=>recurKey(state.meetings[id])&&!isOpenRecur(state.meetings[id]));
+function openAllSeries(){
+  const ids=fixedRecurIds(); if(!ids.length) return 0;
+  if(!confirm(`종료일이 있는 반복 미팅 ${ids.length}개를 모두 '계속'(종료일 없음)으로 바꿉니다.\n\n`
+    +`회차는 오늘부터 ${OPEN_MONTHS}개월 앞까지 이어서 만들어지고, 그 뒤로는 앱을 열 때마다 자동으로 늘어납니다.\n`
+    +`이미 있는 회차(그 주만 옮기거나 취소한 것 포함)는 그대로입니다.`)) return 0;
+  let made=0;
+  ids.forEach(id=>{
+    const mt=state.meetings[id];
+    const rec={...mt.recurrence,until:null,open:true};
+    state.meetings[id]={...mt,recurrence:rec};
+    FB.update(R('meetings/'+id),{recurrence:rec}).catch(wErr);
+    made+=fillSeries(id,openHorizon());
+  });
+  toast(`반복 미팅 ${ids.length}개를 '계속'으로 바꿨습니다${made?` — 회차 ${made}개 추가`:''}`);
+  render();
+  return ids.length;
+}
 /* 첫 회차 시각 + 반복 규칙 → 회차 시작 시각 목록 */
 function seriesStarts(firstMs,mt){
   const k=recurKey(mt); if(!k) return [firstMs];
-  const untilDs=mt.recurrence?.until;
+  const untilDs=seriesEndDs(mt);
   if(!untilDs) return [firstMs];
   const end=new Date(untilDs+'T23:59:59').getTime();
   const stepMs=recurStepDays(k)*86400000;
@@ -2382,6 +2473,7 @@ function confirmMeeting(mtid,s,e,silent){
   const upd={status:'confirmed',confirmedEventId:first,confirmedStart:starts[0],confirmedEnd:starts[0]+dur};
   state.meetings[mtid]={...mt,...upd};
   FB.update(R('meetings/'+mtid),upd).catch(wErr);
+  if(isOpenRecur(mt)) markFilled(mtid,seriesEndDs(mt));
   if(silent) return;
   toast(starts.length>1?`회차 ${starts.length}개가 Lab Calendar에 등록되었습니다`
                        :'미팅이 확정되어 Lab Calendar에 등록되었습니다');
@@ -2904,13 +2996,21 @@ function viewMeetingForm(){
   const recurOpts=RECUR_OPTS.map(([k,l])=>`<option value="${k}" ${(d.recur||'')===k?'selected':''}>${l}</option>`).join('');
   /* 자세히는 기본으로 접는다 — 실제로 쓰는 건 이름·길이·참여자 세 칸이다.
      고치는 중이고 거기에 값이 있으면 펼친 채로 연다 */
-  const more=!!(d.id&&(d.location||d.description||d.projectId||(d.type&&d.type!=='meeting')||(d.recur||'')!=='w1'));
+  const more=!!(d.id&&(d.location||d.description||d.projectId||(d.type&&d.type!=='meeting')));
+  const open=d.recurOpen!==false;
   const alwaysN=membersSorted(false).filter(mid=>state.members[mid]?.always).length;
   return `<div class="card" id="mtForm">
     <div class="section-label">${d.id?'미팅 수정':'새 미팅'}</div>
     <div class="agg-edit-grid mt-grid" style="margin-top:12px">
       <div class="agg-edit-field"><label for="mtTitle">이름</label><input id="mtTitle" type="text" value="${esc(d.title||'')}" placeholder="예: FacePlex Weekly" data-act="mtfield" data-field="title" autofocus></div>
       <div class="agg-edit-field"><label for="mtDur">길이</label><select id="mtDur" data-act="mtfield" data-field="durationMin">${durOpts}</select></div>
+      <div class="agg-edit-field"><label for="mtRecur">반복</label><select id="mtRecur" data-act="mtrecur">${recurOpts}</select></div>
+      <div class="agg-edit-field"><label for="mtEnd">종료</label><div class="mt-end">
+        <select id="mtEnd" data-act="mtend" ${d.recur?'':'disabled'}>
+          <option value="open" ${open?'selected':''}>계속 (종료일 없음)</option>
+          <option value="date" ${open?'':'selected'}>날짜 지정</option></select>
+        ${d.recur&&!open?`<input id="mtUntil" type="date" value="${esc(d.recurUntil||'')}" data-act="mtfield" data-field="recurUntil">`:''}</div>
+        ${d.recur&&open?`<span class="sub">회차는 ${OPEN_MONTHS}개월 앞까지 만들어 두고 자동으로 늘어납니다</span>`:''}</div>
       <div class="agg-edit-field full"><label>참여자${alwaysN?` <span class="sub">— 항상 참여 멤버${state.me?'와 나':''}는 미리 체크됩니다</span>`:''}</label><div class="grp-row">${memberChips(d.participants,'mtmember')}</div></div>
       <div class="agg-edit-field full"><label>담당 학생 <span class="sub">— ★로 표시됩니다 · 여러 명 가능</span></label>
         <div class="grp-row">${participantsOf(d).map(mid=>{
@@ -2919,10 +3019,8 @@ function viewMeetingForm(){
         }).join('')||'<span class="sub">참여자를 먼저 체크하세요.</span>'}</div></div>
     </div>
     <details class="mt-more" ${more?'open':''}>
-      <summary>자세히 — 반복 · 종류 · 장소 · 메모</summary>
+      <summary>자세히 — 종류 · 장소 · 프로젝트 · 메모</summary>
       <div class="agg-edit-grid" style="margin-top:10px">
-        <div class="agg-edit-field"><label for="mtRecur">반복</label><select id="mtRecur" data-act="mtrecur">${recurOpts}</select></div>
-        <div class="agg-edit-field"><label for="mtUntil">반복 종료일</label><input id="mtUntil" type="date" value="${esc(d.recurUntil||'')}" ${d.recur?'':'disabled'} data-act="mtfield" data-field="recurUntil"></div>
         <div class="agg-edit-field"><label for="mtType">종류</label><select id="mtType" data-act="mtfield" data-field="type">${typeOpts}</select></div>
         <div class="agg-edit-field"><label for="mtLoc">장소</label><input id="mtLoc" type="text" value="${esc(d.location||'')}" placeholder="예: 세미나실 — 같은 장소는 겹쳐 잡히지 않습니다" data-act="mtfield" data-field="location"></div>
         ${sortedIds(state.projects).length?`<div class="agg-edit-field"><label for="mtProj">프로젝트</label><select id="mtProj" data-act="mtfield" data-field="projectId">${projOpts}</select></div>`:''}
@@ -2991,6 +3089,7 @@ function viewOccurrences(mtid){
   </div>`;
 }
 function viewMeetingCard(mtid){
+  if(state.mtDraft?.id===mtid) return viewMeetingForm();   // 수정은 그 카드 자리에서
   const mt=state.meetings[mtid];
   const mids=participantsOf(mt);
   const confirmed=mt.status==='confirmed';
@@ -3005,7 +3104,7 @@ function viewMeetingCard(mtid){
         <div class="sub" style="margin-top:4px">
           ${confirmed
             ?(rk
-              ?`🔁 <b>${RECUR_LABEL[rk]} ${WD[new Date(mt.confirmedStart).getDay()]} ${hm(mt.confirmedStart)}~${hm(mt.confirmedEnd)}</b> · ${mdLabel(mt.recurrence.until)}까지${nextEv?` · 다음 ${mdLabel(fmtDate(new Date(Number(nextEv.start))))} (${WD[new Date(Number(nextEv.start)).getDay()]}) ${hm(Number(nextEv.start))}`:' · 남은 회차 없음'}${mt.location?` · ${esc(mt.location)}`:''}`
+              ?`🔁 <b>${RECUR_LABEL[rk]} ${WD[new Date(mt.confirmedStart).getDay()]} ${hm(mt.confirmedStart)}~${hm(mt.confirmedEnd)}</b> · ${recurEndLabel(mt)}${nextEv?` · 다음 ${mdLabel(fmtDate(new Date(Number(nextEv.start))))} (${WD[new Date(Number(nextEv.start)).getDay()]}) ${hm(Number(nextEv.start))}`:' · 남은 회차 없음'}${mt.location?` · ${esc(mt.location)}`:''}`
               :`✅ <b>${mdLabel(fmtDate(new Date(mt.confirmedStart)))} (${WD[new Date(mt.confirmedStart).getDay()]}) ${hm(mt.confirmedStart)}~${hm(mt.confirmedEnd)}</b>${mt.location?` · ${esc(mt.location)}`:''}`)
             :`${Number(mt.durationMin)||60}분${rk?` · ${RECUR_LABEL[rk]}`:''} · 아직 시간 없음${mt.location?` · ${esc(mt.location)}`:''}`}
           · ${esc(namesWithLead(mt))}
@@ -3237,8 +3336,8 @@ function viewBatchCard(){
       <button class="btn ghost sm" data-act="batchclear" ${placedIds.length?'':'disabled'}>전부 내리기</button>
       <button class="btn ghost sm" data-act="wkcancel" data-week="${addDays(b.week,-1)}" title="학회 주간처럼 이 주 회차를 한꺼번에 취소/유지">이 주 회차 정리</button>
       <button type="button" class="grp-tog ${b.repeat?'on':''}" data-act="batchrepeat"
-        title="확정할 때 학기 종료일까지 매주 반복 회차를 만듭니다">${b.repeat
-          ?`✓ 매주 반복${sem?.endDate?` (${mdLabel(sem.endDate)}까지)`:''}`:'이 주만'}</button>
+        title="확정할 때 종료일 없이 매주 반복합니다 — 회차는 ${OPEN_MONTHS}개월 앞까지 만들어 두고 자동으로 늘어납니다 (미팅에 반복이 이미 정해져 있으면 그 설정을 따릅니다)">${b.repeat
+          ?'✓ 매주 반복 (계속)':'이 주만'}</button>
     </div>
     <div class="pz-body">
       ${side}
@@ -3268,7 +3367,8 @@ function viewMeetings(){
   const confirmed=ids.filter(id=>state.meetings[id].status==='confirmed')
     .sort((a,b)=>(state.meetings[a].confirmedStart||0)-(state.meetings[b].confirmedStart||0));
   let h='';
-  if(state.mtDraft) h+=viewMeetingForm();
+  const editing=state.mtDraft?.id&&state.meetings[state.mtDraft.id]?state.mtDraft.id:null;
+  if(state.mtDraft&&!editing) h+=viewMeetingForm();
   else h+=`<div class="card mt-top"><button class="btn" data-act="mtnew">+ 새 미팅</button>
     <span class="sub">이름·길이·참여자만 고르면 됩니다. 시간은 아래 보드에서 블록을 끌어다 놓으세요.</span></div>`;
   h+=viewBatchCard();
@@ -3276,6 +3376,9 @@ function viewMeetings(){
   h+=`<div class="section-label" style="margin:18px 0 10px">
     <button type="button" class="occ-toggle" data-act="mtlist"><span class="occ-arr">${open?'▾':'▸'}</span> 미팅 목록 <span class="count">${ids.length}</span>
       <span class="sub" style="margin-left:6px">수정 · 삭제 · 회차 관리</span></button></div>`;
+  const fixedN=fixedRecurIds().length;
+  if(fixedN) h+=`<div class="note info mt-openall"><span>종료일이 정해진 반복 미팅이 <b>${fixedN}개</b> 있습니다.</span>
+    <button class="btn ghost sm" data-act="mtopenall" title="종료일을 없애고 ${OPEN_MONTHS}개월 앞까지 회차를 이어 만듭니다">모두 '계속'으로</button></div>`;
   if(open){
     if(planning.length){
       h+=`<div class="section-label" style="margin:10px 0 8px">아직 시간이 없는 미팅 <span class="count">${planning.length}</span></div>`;
@@ -3744,11 +3847,12 @@ function bindEvents(){
       if(state.me&&state.members[state.me]) parts[state.me]=true;
       state.mtDraft={title:'',type:'meeting',durationMin:Math.max(cfgSlot()*2,40),participants:parts,
         rangeStart:today,rangeEnd:addDays(today,6),projectId:'',location:'',description:'',
-        recur:'w1',recurUntil:defaultRecurUntil()};
+        recur:'w1',recurOpen:true,recurUntil:defaultRecurUntil()};
       render();return;
     }
     if(act==='mtcancel'){state.mtDraft=null;render();return;}
     if(act==='mtlist'){state.mtListOpen=!state.mtListOpen;render();return;}
+    if(act==='mtopenall'){openAllSeries();return;}
     if(act==='mtboard'){                                 // 목록에서 '보드에 놓기' — 그 블록을 집은 채 보드로
       const mtid=t.dataset.mtid; if(!state.meetings[mtid])return;
       if(!state.batch||state.batch.single) state.batch=initBatch();
@@ -3777,9 +3881,11 @@ function bindEvents(){
       const mt=state.meetings[t.dataset.mtid]; if(!mt)return;
       state.mtDraft={id:t.dataset.mtid,...mt,participants:{...(mt.participants||{})},
         leads:mt.leads?{...mt.leads}:(mt.leadId?{[mt.leadId]:true}:{}),
-        recur:recurKey(mt),recurUntil:mt.recurrence?.until||defaultRecurUntil()};
+        recur:recurKey(mt),recurOpen:recurKey(mt)?isOpenRecur(mt):true,
+        recurUntil:mt.recurrence?.until||defaultRecurUntil()};
+      state.mtListOpen=true;                             // 폼은 목록 안, 그 카드 자리에 열린다
       render();
-      $('mtForm')?.scrollIntoView({behavior:'smooth'});
+      $('mtForm')?.scrollIntoView({behavior:'smooth',block:'center'});
       return;
     }
     if(act==='mtdelete'){deleteMeeting(t.dataset.mtid);return;}
@@ -3942,6 +4048,7 @@ function bindEvents(){
     if($('mtLoc'))d.location=$('mtLoc').value;
     if($('mtRecur'))d.recur=$('mtRecur').value;
     if($('mtUntil'))d.recurUntil=$('mtUntil').value;
+    if($('mtEnd'))d.recurOpen=$('mtEnd').value==='open';
     if($('mtDesc'))d.description=$('mtDesc').value;
   }
   function syncXDraft(){
@@ -3994,6 +4101,11 @@ function bindEvents(){
         const np={...b.placed}; delete np[id]; b.placed=np; b.pick=id;
         toast('길이가 바뀌어 블록을 내려놓았습니다 — 다시 놓아주세요');
       }
+      render();
+    }
+    else if(act==='mtend'&&state.mtDraft){
+      syncMtDraft(); state.mtDraft.recurOpen=v==='open';
+      if(v!=='open'&&!state.mtDraft.recurUntil) state.mtDraft.recurUntil=defaultRecurUntil();
       render();
     }
     else if(act==='mtrecur'&&state.mtDraft){

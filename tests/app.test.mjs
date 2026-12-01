@@ -70,6 +70,107 @@ test("격주와 반복 없음", () => {
   assert.equal(app.occurrencesOf("mt1").length, 1);
 });
 
+/* ---------------- 종료일 없는 반복('계속') ---------------- */
+const OPEN = { freq: "weekly", interval: 1, until: null, open: true };
+const dsOfEv = (id) => ds(new Date(state.events[id].start));
+
+test("'계속' 반복을 확정하면 4개월 앞까지 회차를 만들고 어디까지 만들었는지 적어 둔다", () => {
+  reset({ recur: { ...OPEN } });
+  app.confirmMeeting("mt1", D(MON, 14), D(MON, 15));
+  const occ = app.occurrencesOf("mt1");
+  const H = app.openHorizon();
+  assert.ok(occ.length >= 15 && occ.length <= 19, `4개월치 매주 회차 (${occ.length}개)`);
+  assert.ok(dsOfEv(occ.at(-1)) <= H && A(dsOfEv(occ.at(-1)), 7) > H, "마지막 회차는 4개월 경계 바로 앞");
+  assert.equal(state.meetings.mt1.recurrence.filledUntil, H);
+});
+
+test("앱을 열 때 모자란 만큼만 이어 붙이고, 지운 회차는 되살리지 않는다", () => {
+  reset({ recur: { ...OPEN } });
+  app.confirmMeeting("mt1", D(MON, 14), D(MON, 15));
+  /* 시간이 흘러 4개월 경계가 3주 앞으로 다가온 상황을 흉내 — 뒤 3회차를 지우고 filledUntil을 당긴다 */
+  const occ = app.occurrencesOf("mt1");
+  occ.slice(-3).forEach((id) => delete state.events[id]);
+  const kept = app.occurrencesOf("mt1");
+  state.meetings.mt1.recurrence.filledUntil = dsOfEv(kept.at(-1));
+  /* 그 사이 사용자가 둘째 회차를 지웠다 */
+  app.deleteOccurrence(kept[1]);
+  const n = app.topUpOpenSeries();
+  assert.equal(n, 3, "지운 뒤 3회차만 다시 채운다");
+  const after = app.occurrencesOf("mt1").map(dsOfEv);
+  assert.ok(!after.includes(A(MON, 7)), "사용자가 지운 둘째 회차는 그대로 없다");
+  assert.equal(app.topUpOpenSeries(), 0, "두 번 돌려도 더 만들지 않는다");
+  const ids = app.occurrencesOf("mt1").slice(-3);
+  assert.ok(ids.every((id) => id.startsWith("ev_mt1_")), "새 회차는 미팅+날짜 id — 동시에 채워도 겹치지 않는다");
+});
+
+test("이어 붙일 때 시간은 정규 회차 기준 — 그 주만 옮긴 회차·추가 회차를 따르지 않는다", () => {
+  reset({ recur: { ...OPEN } });
+  app.confirmMeeting("mt1", D(MON, 14), D(MON, 15));
+  const occ = app.occurrencesOf("mt1");
+  occ.slice(-2).forEach((id) => delete state.events[id]);
+  const kept = app.occurrencesOf("mt1");
+  const last = kept.at(-1);
+  app.moveOccurrence(last, Number(state.events[last].start) + 3 * 3600000, Number(state.events[last].end) + 3 * 3600000);
+  app.addOccurrence("mt1", Number(state.events[last].start) + 86400000, Number(state.events[last].end) + 86400000);
+  state.meetings.mt1.recurrence.filledUntil = dsOfEv(kept.at(-1));
+  app.topUpOpenSeries();
+  const fresh = app.occurrencesOf("mt1").filter((id) => id.startsWith("ev_mt1_"));
+  assert.ok(fresh.length >= 2);
+  fresh.forEach((id) => {
+    const d = new Date(state.events[id].start);
+    assert.equal(d.getDay(), 1, "월요일");
+    assert.equal(d.getHours(), 14, "14시 (옮긴 17시가 아니라)");
+    assert.equal(state.events[id].end - state.events[id].start, 3600000);
+  });
+});
+
+test("종료일을 당기면 그 뒤 미래 회차를 지우고, '계속'으로 바꾸면 다시 이어 만든다", () => {
+  reset({ recur: { ...OPEN } });
+  app.confirmMeeting("mt1", D(MON, 14), D(MON, 15));
+  app.syncSeries("mt1", (state.meetings.mt1 = { ...state.meetings.mt1,
+    recurrence: { freq: "weekly", interval: 1, until: A(MON, 14), open: false } }));
+  assert.deepEqual(app.occurrencesOf("mt1").map(dsOfEv), [MON, A(MON, 7), A(MON, 14)]);
+  app.syncSeries("mt1", (state.meetings.mt1 = { ...state.meetings.mt1,
+    recurrence: { ...state.meetings.mt1.recurrence, until: null, open: true } }));
+  const occ = app.occurrencesOf("mt1");
+  assert.ok(occ.length >= 15, "다시 4개월치");
+  assert.equal(new Set(occ.map(dsOfEv)).size, occ.length, "같은 날짜 회차가 두 번 생기지 않는다");
+});
+
+test("종료일 있는 반복 미팅을 한 번에 '계속'으로 — 기존 회차는 그대로, 뒤로 이어 붙인다", () => {
+  reset();                                               // 4회차 (MON ~ MON+21)
+  app.confirmMeeting("mt1", D(MON, 14), D(MON, 15));
+  const before = app.occurrencesOf("mt1");
+  app.setOccCancel(before[2], true);
+  assert.deepEqual(app.fixedRecurIds(), ["mt1"]);
+  assert.equal(app.openAllSeries(), 1);
+  assert.ok(app.isOpenRecur(state.meetings.mt1));
+  assert.equal(state.meetings.mt1.recurrence.until, null);
+  const after = app.occurrencesOf("mt1");
+  assert.ok(before.every((id) => after.includes(id)), "기존 회차 id 그대로");
+  assert.equal(state.events[before[2]].status, "cancelled", "취소해 둔 회차도 그대로");
+  assert.ok(after.length >= 15);
+  assert.equal(new Set(after.map(dsOfEv)).size, after.length);
+  assert.deepEqual(app.fixedRecurIds(), []);
+});
+
+test("새 미팅은 기본이 '계속'이고, 수정 폼은 그 카드 자리에 열린다", () => {
+  reset();
+  state.mtDraft = { title: "새거", type: "meeting", durationMin: 60, participants: { m1: true },
+    recur: "w1", recurOpen: true, recurUntil: "" };
+  app.saveMeetingDraft();
+  const id = Object.keys(state.meetings).find((k) => state.meetings[k].title === "새거");
+  assert.ok(app.isOpenRecur(state.meetings[id]), "종료일 없이 저장");
+  /* 수정 — 위쪽 '새 미팅' 자리 대신 목록 안 카드 자리에 */
+  state.mtListOpen = true;
+  state.mtDraft = { id: "mt1", ...state.meetings.mt1, recur: "w1", recurOpen: false, recurUntil: A(MON, 21) };
+  const html = app.viewMeetings();
+  assert.equal((html.match(/id="mtForm"/g) || []).length, 1);
+  assert.ok(html.indexOf('id="mtForm"') > html.indexOf("미팅 목록"), "폼이 목록 안에 있다");
+  assert.match(html, /id="mtEnd"/);
+  assert.match(html, /id="mtUntil"/, "날짜 지정이면 날짜 칸이 보인다");
+});
+
 test("회차 하나만 옮겨도 나머지는 그대로다", () => {
   reset();
   app.confirmMeeting("mt1", D(MON, 14), D(MON, 15));

@@ -42,7 +42,9 @@ exceptions/{xid}     { mid, title, type(conference|travel|vacation|personal|othe
 projects/{pid}       { name, members:{mid:true}, ts }
 meetings/{mtid}      { title, type, participants:{mid:true}, durationMin, rangeStart, rangeEnd,
                        projectId, location, description, status:'planning'|'confirmed',
-                       recurrence:{freq:'weekly', interval:1|2, until:"YYYY-MM-DD"}|null,
+                       recurrence:{freq:'weekly', interval:1|2, until:"YYYY-MM-DD"|null,
+                                   open?:true,           ← 종료일 없음('계속') — until은 null
+                                   filledUntil?:"YYYY-MM-DD"}|null,   ← 회차를 어디까지 만들어 뒀나
                        confirmedEventId?, confirmedStart?, confirmedEnd?, ts }
 events/{evid}        { title, type, start(ms), end(ms), participants:{mid:true},
                        projectId, location, meetingId?, ts,
@@ -68,6 +70,15 @@ events/{evid}        { title, type, start(ms), end(ms), participants:{mid:true},
     (회차가 목록에서 빠지므로 `calendar/generate.js`의 지문도 자동으로 달라져 피드가 갱신된다).
   - 미팅 정보를 고치면 `syncSeries()`가 **아직 오지 않은 회차**에만 제목·참여자·장소를 반영하고,
     반복 종료일을 늘렸으면 마지막 회차 뒤로 이어서 만든다. 시간은 회차별 관리라 건드리지 않는다.
+    종료일을 당겼으면 그 뒤의 **아직 오지 않은** 회차를 지운다(저장 전에 확인).
+  - **종료일 없는 반복('계속', 2026-12 추가, 새 미팅·보드 확정의 기본값)** — 끝이 없으니 회차는 늘
+    **오늘부터 4개월 앞까지만**(`OPEN_MONTHS`) 실제 event로 만든다. 앱을 열 때 미팅·회차가 둘 다 로드되면
+    `topUpOpenSeries()`가 한 번 돌아 `fillSeries()`로 모자란 만큼 이어 붙인다.
+    - `filledUntil`(없으면 마지막 회차 날짜) **뒤만** 채운다 → 사용자가 지운 회차는 되살아나지 않는다.
+    - 요일·시각은 마지막 **정규** 회차(`moved`·`extra` 아님) 기준 → 그 주만 옮긴 시간이 이후로 번지지 않는다.
+    - 새 회차 id는 `ev_{미팅id}_{YYYYMMDD}` → 두 브라우저가 동시에 채워도 같은 키에 같은 값이 써져 중복이 안 생긴다.
+    - Node 피드 생성기는 회차를 만들지 않는다(로직 이중화 방지). 4개월 동안 아무도 앱을 안 열면 피드도 거기서 멈춘다.
+    - 미팅 탭의 **모두 '계속'으로**(`openAllSeries`)가 종료일 있는 반복 미팅을 한 번에 바꾼다 — 기존 회차는 그대로 두고 뒤로 이어 붙인다.
   - _(아래 세 항목은 2026-09-02 개편에서 제거된 '가능 시간 찾기' 격자의 기록이다 — 역사용. 지금은 보드 한 벌이다.)_
   - **후보 격자(`findMeetingSlots` → `viewMeetingFind`)는 "빈 칸 목록"이 아니라 배치표**다. 칸마다
     `{kind:'free'|'ev'|'na'|'past'}`를 담아 기존 일정(제목·타입색)·참여자 불가 이유·지난 시간을 그대로 그린다.
@@ -131,7 +142,7 @@ events/{evid}        { title, type, start(ms), end(ms), participants:{mid:true},
     - **학기 밖 날짜도 배치 허용**(사용자 결정, 2026-08-28) — 다만 그 날짜엔 주간 반복 불가가 적용되지 않아
       실제보다 널널해 보인다는 경고를 띄운다(`batchDays`의 `outSem`은 이제 표시용).
     - 확정은 `applyBatch` → 기존 `confirmMeeting(mtid,s,e,silent)` 재사용(회차 실체화 경로 단일 유지).
-      `매주 반복`이면 반복 없는 미팅에 `recurrence:{weekly,1,until:학기종료일}`을 넣고, `이 주만`이면 반복을 지운다.
+      `매주 반복`이면 반복 없는 미팅에 `recurrence:{weekly,1,until:null,open:true}`('계속')을 넣고, `이 주만`이면 반복을 지운다.
   - **예외(휴가·출장·학회)는 소프트 제약** (2026-08-31). memberBusy에서 빼고 memberAway/awayOf로 분리 —
     배정·자동 배치를 막지 않고, 후보 칸·놓인 블록·회차 목록·주간 블록에 ✈(빠지는 사람 이름)로만 표시한다.
     자동 배치(solveBatch.order)는 부재자가 있는 자리를 뒤로 미룬다. 근거: "학회 기간에도 특정 미팅은
