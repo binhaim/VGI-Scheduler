@@ -46,6 +46,8 @@ meetings/{mtid}      { title, type, participants:{mid:true}, durationMin, rangeS
                                    open?:true,           ← 종료일 없음('계속') — until은 null
                                    filledUntil?:"YYYY-MM-DD"}|null,   ← 회차를 어디까지 만들어 뒀나
                        confirmedEventId?, confirmedStart?, confirmedEnd?, ts }
+rotations/{mtid}     { perWeek(기본 2), roster:{mid:순번},          ← 리딩 그룹 발표 로테이션 (2026-12 추가)
+                       weeks:{"월요일 YYYY-MM-DD":{who:{mid:자리(1부터)}, papers:{mid:"제목"}, note, skip}}, ts }
 events/{evid}        { title, type, start(ms), end(ms), participants:{mid:true},
                        projectId, location, meetingId?, ts,
                        seriesId?,          ← 이 회차가 속한 미팅 id (= mtid)
@@ -176,6 +178,23 @@ events/{evid}        { title, type, start(ms), end(ms), participants:{mid:true},
     - **월간** — 미팅 회차는 미팅색(`agg-event.mt`), 주말 열 `.62fr`. 캘린더 '일정 추가'의 종류 기본은 '기타'(미팅은 미팅 탭에서).
     - **톤** — 학기 경계 안내는 `.note.info`, 보드의 미입력자 경고는 사이드바 한 줄(`.pz-side-note`), 예외 목록 헤더에 멤버 이름,
       도움말은 6절로 다시 씀. 미구현으로 남긴 것: 권한 분리(P3-3, 아래 6절).
+  - **리딩 그룹 발표 순서** (2026-12-21, 탭 `#reading` · `viewReading`). 매주 2명씩 돌아가며 발표하는 미팅(실데이터 `Reading Group`, 종류 논문 리딩)의
+    학기별 '누가 언제' 표. 누구나 보고, 조정자만 고친다(발표 제목은 본인도).
+    - **데이터는 `rotations/{미팅id}`, 주(월요일) 키**. 회차 id가 아니라 주로 적는 이유: 시간 변경(`regenSeriesFrom`)은 회차를 새 id로 다시 만들고,
+      그 주만 옮기면 날짜가 바뀐다 — 주 키면 발표자가 그대로 따라간다. 시간표 블록·회차 줄·.ics 내보내기는 `rgPresentersOf(ev)`로 그 주 발표자를 보여준다.
+    - **주 목록 `rgWeeks(mtid,sid)`** — 학기의 월요일마다 그 미팅 회차를 찾는다. 회차가 취소된 주 = 쉼(`kind:'cancelled'`), 회차가 아직 없는 주(4개월 너머) =
+      마지막 정규 회차의 요일·시각으로 `planned`('예정'), 격주면 없는 주 `none`. 학기 경계 밖으로 떨어지는 첫·마지막 회차는 뺀다.
+    - **기본 학기는 '다음 학기'**(`rgNextSemId` = 오늘 뒤에 시작하는 첫 학기). 없으면 조정자에게 `rgNextSemDraft`(다음 3/2 또는 9/1, 평일, 16주차 금요일) 만들기 칸을 띄운다.
+      만들어도 `settings.activeSemester`는 건드리지 않는다(반복 불가 시간 기준이 바뀌면 안 되므로).
+    - **채우기 `rgPlan`/`rgFill`** — 앞으로의(지난 주 제외) 쉬지 않는 주의 빈 자리를 명단 순서대로. 고르는 순서: ① 그 주 ✈ 부재가 아닌 사람 ② 이번 학기 횟수가 적은 사람
+      ③ `rgCursor`(그 학기 첫 주 앞의 마지막 발표자 다음 순번)에서 가까운 사람 → **로테이션이 학기를 넘어 이어진다**. 명단 '다음' 표시도 같은 `rgPlan`으로 계산.
+      명단 기본값 = 미팅 참여자 − `always`(교수님) − 비활성, 이름순. 처음 건드릴 때 `rgEnsureRoster`가 순서를 저장한다.
+    - **옮기기 `rgPlace(mtid,mid,fromWk,toWk,seat)`** — 끌기·클릭 두 번 공용. 다른 주에서 오면 맞바꾸고, 명단에서 오면 그 자리 사람을 밀어내고, 같은 주 두 번은 거부.
+      발표 제목(`papers`)은 사람을 따라간다. 드래그는 퍼즐 보드와 같은 원칙(고스트 `#rg-ghost` transform만, rAF, 드래그 중 `rgDrag`로 렌더 지연).
+    - **쉼 `rgSkip`** — 그 주 회차가 있으면 `setOccCancel`로 취소(시간표에도 반영), 없으면 `skip` 표시. 그 주부터 발표자를 한 주씩 뒤로 밀고 마지막 주 사람은 빠진다(토스트로 알림·되돌리기).
+      `rgUnskip`은 회차를 되살리고 그 주를 빈 자리로 둔다.
+    - Firebase multi-path update(`weeks/{wk}/who/{mid}` 같은 키)를 쓰므로 `tests/harness.mjs`·`tests/preview.mjs`의 update 스텁도 슬래시 경로를 처리하게 고쳤다.
+    - 테스트는 `tests/reading.test.mjs`(14개). 남은 것: 개인 구독 피드(`calendar/generate.js`)에는 아직 발표자가 안 들어간다 — `rotations`를 읽어 DESCRIPTION에 넣으면 된다.
   - **이태영님의 `viewMeetingBoard`(커밋 6eb91fb)는 이 머지에서 되돌렸다** (2026-08-31, 저장소 주인 결정).
     같은 문제("미팅이 여러 개인데 시간은 한 주 안에서 서로 밀고 당긴다")를 클릭 배정 방식으로 푼 구현이었고,
     이쪽 퍼즐 보드와 화면·CSS가 정면으로 겹쳐 함께 둘 수 없었다. 그 커밋은 히스토리에 남아 있으니
@@ -200,7 +219,7 @@ events/{evid}        { title, type, start(ms), end(ms), participants:{mid:true},
   7. 쓰기 동작 (member/semester/project/meeting/event/exception CRUD, `confirmMeeting`/`unconfirmMeeting`)
   8. 렌더 (`render`/`doRender` — 포커스·스크롤 보존, `syncScrollLock`)
   9. 뷰: `viewCalendar`(주간 `viewCalWeek` = 블록 보기 / 회차 편집 중엔 `viewCalEditBar`+`viewPuzzleGrid`, 월간 `viewCalMonth`) /
-     `viewMeetings`(보드 `viewBatchCard`→`viewPuzzleGrid` + 접힌 카드 목록) / `viewMembers`(설정: 멤버·학기·칸·프로젝트 접힘) /
+     `viewReading`(리딩 그룹 발표 순서 — 표 + 명단 사이드바) / `viewMeetings`(보드 `viewBatchCard`→`viewPuzzleGrid` + 접힌 카드 목록) / `viewMembers`(설정: 멤버·학기·칸·프로젝트 접힘) /
      `viewAvailability`(입력 현황 + 격자 + 예외) / 모달 4종(일정·예외·구독·이 주 회차 정리) / `viewHelp`
   10. PNG(`exportCalPNG`) / ICS(`exportCalICS`)
   11. `bindEvents` — 위임 클릭/체인지 핸들러, draft sync, Escape, **주간 그리드 페인팅 엔진**(박스 드래그, PC 즉시·모바일 long-press 320ms, pointercancel 복구)

@@ -21,6 +21,10 @@ const EXPORTS = [
   "meetingHue", "meetingColor", "meetingColorPastel", "calSwitchMode",
   /* 종료일 없는 반복 */
   "openHorizon", "isOpenRecur", "fillSeries", "topUpOpenSeries", "openAllSeries", "fixedRecurIds",
+  /* 리딩 그룹 로테이션 */
+  "rgWeeks", "rgSeats", "rgRoster", "rgFill", "rgPlan", "rgClear", "rgPlace", "rgSkip", "rgUnskip", "rgReorder",
+  "rgToggleRoster", "rgCursor", "rgCounts", "rgCandidates", "rgMtId", "rgSemId", "rgNextSemId", "rgNextSemDraft",
+  "rgCreateSem", "rgPresentersOf", "rgText", "canEditPaper", "viewReading", "weekBlockHtml", "viewWeekSelBar",
 ];
 
 function installDomStubs() {
@@ -73,9 +77,15 @@ export async function loadApp() {
   app.setDbStub({
     ref: (_db, p) => p,
     set: (p, v) => { const [o, k] = nodeFor(p); o[k] = JSON.parse(JSON.stringify(v)); return Promise.resolve(); },
+    /* 실제 Firebase처럼 키에 'a/b/c' 경로가 오면 그 깊이에 쓴다 (multi-path update) */
     update: (p, v) => {
       const [o, k] = nodeFor(p); o[k] = o[k] || {};
-      for (const f in v) { if (v[f] === null) delete o[k][f]; else o[k][f] = v[f]; }
+      for (const f in v) {
+        const parts = f.split("/"); let cur = o[k];
+        for (let i = 0; i < parts.length - 1; i++) cur = (cur[parts[i]] = cur[parts[i]] && typeof cur[parts[i]] === "object" ? cur[parts[i]] : {});
+        const leaf = parts[parts.length - 1];
+        if (v[f] === null) delete cur[leaf]; else cur[leaf] = JSON.parse(JSON.stringify(v[f]));
+      }
       return Promise.resolve();
     },
     remove: (p) => { const [o, k] = nodeFor(p); delete o[k]; return Promise.resolve(); },

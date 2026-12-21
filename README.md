@@ -16,6 +16,8 @@
    미팅 내용은 미팅 목록에서 `수정`을 누르면 그 카드 자리에서 바로 고친다(반복·종료도 기본 칸).
 6. **시간표** — 월~금 주간 기본(주말 보기 토글). 블록 클릭 → `시간 변경`(같은 자리에서 보드로 바뀜 · 이 주만 / 이번 주부터 매주 · 다른 블록에 놓으면 자리 바꾸기) / `+ 이 주 추가` / `이 주 취소`(되돌리기 토스트) / `상세 수정`.
    학회 주간은 `이 주 회차 정리`로 유지할 미팅만 체크. 월간 보기, PNG/.ics, 개인 구독.
+7. **리딩 그룹** — 매주 2명씩 돌아가는 발표 순서를 학기별로(기본은 다음 학기, 없으면 그 자리에서 학기 만들기). `빈 자리 채우기`는 명단 순서대로, 지난 학기 마지막 발표자 다음부터, ✈ 부재자는 다음 주로.
+   이름을 끌어 다른 주와 맞바꾸고, `쉼`이면 그 주 회차를 취소하고 뒤 발표자를 한 주씩 민다. 발표 제목은 본인이 적고, 시간표 블록에 그 주 발표자가 나온다. 텍스트 복사·PNG.
 
 ## Firebase 스키마
 
@@ -31,6 +33,7 @@ vgi/
   meetings/{mtid}  { title, type, participants, durationMin, rangeStart, rangeEnd,
                      projectId, location, description, status, confirmedEventId?, ... }
   events/{evid}    { title, type, start, end, participants, projectId, location, meetingId?, ts }
+  rotations/{mtid} { perWeek, roster:{mid:순번}, weeks:{"월요일":{who:{mid:자리}, papers:{mid:제목}, note, skip}} }   # 리딩 그룹 발표 순서
 ```
 
 - availability는 프로젝트가 아니라 **member × semester** 전역 데이터

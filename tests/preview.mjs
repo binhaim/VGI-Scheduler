@@ -17,7 +17,10 @@ FB={
   ref:(_db,p)=>p,
   set:(p,v)=>{const[o,k]=mockNode(p);o[k]=JSON.parse(JSON.stringify(v));setTimeout(render,0);return Promise.resolve();},
   update:(p,v)=>{const[o,k]=mockNode(p);o[k]=o[k]||{};
-    for(const f in v){ if(v[f]===null) delete o[k][f]; else o[k][f]=v[f]; } setTimeout(render,0);return Promise.resolve();},
+    for(const f in v){ const ps=f.split('/'); let c=o[k];
+      for(let i=0;i<ps.length-1;i++){ c[ps[i]]=c[ps[i]]&&typeof c[ps[i]]==='object'?c[ps[i]]:{}; c=c[ps[i]]; }
+      const l=ps[ps.length-1]; if(v[f]===null) delete c[l]; else c[l]=JSON.parse(JSON.stringify(v[f])); }
+    setTimeout(render,0);return Promise.resolve();},
   remove:(p)=>{const[o,k]=mockNode(p);delete o[k];setTimeout(render,0);return Promise.resolve();},
 };
 const MON=(()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-d.getDay()+1);return d;})();

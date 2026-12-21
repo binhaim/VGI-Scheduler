@@ -680,7 +680,7 @@ test("모든 탭과 보드/격자 상태가 예외 없이 렌더된다", () => {
   app.confirmMeeting("mt1", D(MON, 14), D(MON, 15));
   state.exceptions = { x1: { mid: "m1", title: "ICCV", type: "conference", allDay: true,
     startDate: WED, endDate: A(WED, 2), ts: 1 } };
-  for (const tab of ["calendar", "meetings", "members", "availability", "projects"]) {
+  for (const tab of ["calendar", "reading", "meetings", "members", "availability", "projects"]) {
     state.tab = tab;
     assert.doesNotThrow(() => app.doRender(), `${tab} 탭 렌더 실패`);
   }
