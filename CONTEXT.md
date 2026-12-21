@@ -47,7 +47,7 @@ meetings/{mtid}      { title, type, participants:{mid:true}, durationMin, rangeS
                                    filledUntil?:"YYYY-MM-DD"}|null,   ← 회차를 어디까지 만들어 뒀나
                        confirmedEventId?, confirmedStart?, confirmedEnd?, ts }
 rotations/{mtid}     { perWeek(기본 2), roster:{mid:순번}, split?:{S,J}, rank?:{mid:'S'|'J'},   ← 리딩 그룹 발표 로테이션 (2026-12 추가)
-                       weeks:{"월요일 YYYY-MM-DD":{who:{mid:자리(1부터)}, papers:{mid:"제목"}, note, skip}}, ts }
+                       weeks:{"월요일 YYYY-MM-DD":{who:{mid:자리(1부터, 같은 번호=함께 발표)}, papers:{mid:"제목"}, note, skip}}, ts }
 events/{evid}        { title, type, start(ms), end(ms), participants:{mid:true},
                        projectId, location, meetingId?, ts,
                        seriesId?,          ← 이 회차가 속한 미팅 id (= mtid)
@@ -196,9 +196,13 @@ events/{evid}        { title, type, start(ms), end(ms), participants:{mid:true},
     - **Senior/Junior 나누기** (2026-12-21) — `split:{S,J}`(그룹별 한 주 인원, 기본 1+1), `rank/{mid}='S'|'J'`(없으면 Junior).
       자리 1..S는 Senior, 그 뒤는 Junior(`rgSeatGroup`). `rgPlan`이 자리마다 그 그룹 명단·그룹 안 cursor로 고르므로 **두 그룹이 각자 순서대로 돌고 학기를 넘어 이어진다**.
       한 그룹이 비면 그 자리만 비운다. 명단 사이드바가 그룹 칸(`data-rggroup`)으로 나뉘어 끌어 옮기면 소속이 바뀌고(→S/→J 버튼도),
-      소속과 다른 자리에 손으로 넣으면 `rg-odd` 표시. 해제해도 `rank`는 남겨 둔다.
+      해제해도 `rank`는 남겨 둔다. **표의 발표 칸에는 Senior/Junior를 표시하지 않는다**(머리·색·표시 없음, 사용자 요청) — 구분은 명단 사이드바와 채우기 규칙에만.
+    - **함께 발표** (2026-12-21) — 발표 하나(자리)를 두 명이 할 수 있다(`RG_MAX_CO=2`). `who`에서 같은 자리 번호를 쓴다.
+      `rgSlots`가 자리→발표자 배열, `rgWeeks`의 주마다 `slots`·`seats`(자리마다 첫 사람, 예전 호환)·`all`(전부). 횟수·내 발표·cursor·시간표 표시는 `all` 기준.
+      자리의 **＋함께**(`data-rgjoin`)에 끌어 놓거나 이름을 집고 누르면 `rgPlace(...,{join:true})`. 맞바꿀 때는 놓은 이름(`opt.occ`)과 바꾼다.
+      제목은 자리에 하나 — 함께하는 사람 모두의 `papers`에 같은 값을 쓴다. 채우기(reset 아님)는 사람별 경로로만 써서 함께 발표를 건드리지 않는다.
     - Firebase multi-path update(`weeks/{wk}/who/{mid}` 같은 키)를 쓰므로 `tests/harness.mjs`·`tests/preview.mjs`의 update 스텁도 슬래시 경로를 처리하게 고쳤다.
-    - 테스트는 `tests/reading.test.mjs`(14개). 남은 것: 개인 구독 피드(`calendar/generate.js`)에는 아직 발표자가 안 들어간다 — `rotations`를 읽어 DESCRIPTION에 넣으면 된다.
+    - 테스트는 `tests/reading.test.mjs`(21개). 남은 것: 개인 구독 피드(`calendar/generate.js`)에는 아직 발표자가 안 들어간다 — `rotations`를 읽어 DESCRIPTION에 넣으면 된다.
   - **이태영님의 `viewMeetingBoard`(커밋 6eb91fb)는 이 머지에서 되돌렸다** (2026-08-31, 저장소 주인 결정).
     같은 문제("미팅이 여러 개인데 시간은 한 주 안에서 서로 밀고 당긴다")를 클릭 배정 방식으로 푼 구현이었고,
     이쪽 퍼즐 보드와 화면·CSS가 정면으로 겹쳐 함께 둘 수 없었다. 그 커밋은 히스토리에 남아 있으니

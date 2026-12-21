@@ -311,25 +311,79 @@ test("Senior 1명 + Junior 2명처럼 그룹 인원을 따로 정하고, 한 그
   assert.equal(app.rgSeatGroup("rg1", 2), "J");
 });
 
-test("나누기 화면 — Senior/Junior 머리, 그룹별 명단, 소속이 다른 자리 표시, 해제하면 원래대로", () => {
+test("나누기 화면 — 발표 칸은 Senior/Junior 구분 없이, 명단은 그룹별, 해제하면 원래대로", () => {
   reset();
   app.rgSetSplit("rg1", { S: 1, J: 1 });
   seniorize("m1");
   app.rgFill("rg1", "semN");
   let html = app.viewReading();
-  assert.match(html, /class="rg-gh g-S">Senior/);
-  assert.match(html, /class="rg-gh g-J">Junior/);
+  assert.ok(!/rg-gh|rg-seat[^"]*g-[SJ]|rg-odd/.test(html), "발표 칸에는 그룹 표시가 없다");
+  assert.match(html, /<th colspan="2">발표<\/th>/);
   assert.match(html, /data-rggroup="S"[\s\S]*Senior · 1명/);
   assert.match(html, /data-act="rgrank" data-mid="m1" data-g="J"/, "Senior 칸 사람은 →J 버튼");
   assert.match(html, /Senior 1명 \+ Junior 1명/);
-  /* Junior를 Senior 자리에 손으로 넣으면 표시 */
-  const w0 = weeks()[0].wk;
-  app.rgPlace("rg1", "m4", null, w0, 1);
-  assert.match(app.viewReading(), /class="rg-odd" title="Junior인데 Senior 자리/);
-  assert.match(app.rgText("rg1", "semN"), /발표 순서 \(Senior \/ Junior\)/);
+  assert.ok(!/Senior|Junior/.test(app.rgText("rg1", "semN")), "복사 텍스트에도 구분 없음");
   app.rgSetSplit("rg1", null);
   html = app.viewReading();
   assert.ok(!html.includes("data-rggroup"), "해제하면 한 명단");
   assert.equal(app.rgRankOf("rg1", "m1"), "S", "소속은 기억해 둔다");
+  assert.doesNotThrow(() => app.doRender());
+});
+
+/* ---- 함께 발표 — 발표 하나를 두 명이 ---- */
+test("＋함께 — 명단·다른 주에서 같은 자리로 들어가고, 제목을 같이 쓰고, 두 명까지", () => {
+  reset();
+  app.rgFill("rg1", "semN");                                  // [m1,m2] [m3,m4] [m5,m6] ...
+  const [w0, w1] = [weeks()[0].wk, weeks()[1].wk];
+  /* 명단에서: 아무도 밀려나지 않는다 */
+  assert.equal(app.rgPlace("rg1", "m5", null, w0, 1, { join: true }), true);
+  assert.deepEqual(weeks()[0].slots, [["m1", "m5"], ["m2"]]);
+  assert.deepEqual(weeks()[0].seats, ["m1", "m2"], "seats는 자리마다 첫 사람");
+  assert.deepEqual(weeks()[0].all, ["m1", "m5", "m2"]);
+  /* 세 번째는 안 된다 */
+  assert.equal(app.rgPlace("rg1", "m6", null, w0, 1, { join: true }), false);
+  /* 이미 그 주 발표자면 안 된다 (다른 자리여도) */
+  assert.equal(app.rgPlace("rg1", "m2", null, w0, 1, { join: true }), false);
+  /* 다른 주에서: 원래 주에서 빠지고 제목을 들고 와 자리 제목이 된다 */
+  state.rotations.rg1.weeks[w1].papers = { m3: "Attention" };
+  assert.equal(app.rgPlace("rg1", "m3", w1, w0, 2, { join: true }), true);
+  assert.deepEqual(weeks()[0].slots, [["m1", "m5"], ["m2", "m3"]]);
+  assert.deepEqual(weeks()[1].all, ["m4"]);
+  assert.equal(weeks()[0].papers.m2, "Attention", "함께하는 사람도 같은 제목");
+  assert.match(app.rgText("rg1", "semN"), /가윤 & 마루 \/ 나래 & 다솜 — Attention/);
+  assert.deepEqual(app.rgPresentersOf(state.events[weeks()[0].live[0]]), ["m1", "m5", "m2", "m3"]);
+});
+
+test("함께 발표 — 채우기·횟수·쉼·빼기·맞바꾸기와 어울린다", () => {
+  reset();
+  const w0 = weeks()[0].wk;
+  app.rgPlace("rg1", "m1", null, w0, 1);
+  app.rgPlace("rg1", "m2", null, w0, 1, { join: true });
+  app.rgFill("rg1", "semN");
+  assert.deepEqual(weeks()[0].slots, [["m1", "m2"], ["m3"]], "채우기는 함께 발표를 건드리지 않고 빈 자리만");
+  const c = app.rgCounts(weeks()), total = weeks().filter((x) => !x.off).reduce((n, x) => n + x.all.length, 0);
+  assert.equal(Object.values(c).reduce((a, v) => a + v, 0), total, "함께 발표도 사람마다 1회로 센다");
+  assert.ok(Math.max(...Object.values(c)) - Math.min(...Object.values(c)) <= 1, "그래도 고르게");
+  /* 화면 — 두 이름과 제목 칸 하나, ＋함께는 꽉 찬 자리엔 없다 */
+  state.settings.managers = { m0: true }; state.me = "m0";
+  const html = app.viewReading();
+  assert.match(html, /data-act="rgpaper" data-wk="[^"]+" data-mid="m1,m2"/);
+  assert.match(html, /rg-amp/);
+  const w0row = html.split('<td class="rg-no">1주</td>')[1].split("</tr>")[0];
+  assert.equal((w0row.match(/data-rgjoin/g) || []).length, 1, "한 명뿐인 자리에만 ＋함께");
+  /* 맞바꾸기 — 누구와 바꿀지 고를 수 있다 */
+  const w1 = weeks()[1].wk, other = weeks()[1].seats[0];
+  app.rgPlace("rg1", other, w1, w0, 1, { occ: "m2" });
+  assert.deepEqual(weeks()[0].slots[0], ["m1", other].sort());
+  assert.ok(weeks()[1].all.includes("m2"), "바뀐 사람은 원래 주로");
+  /* 빼기 — 한 사람만 빠지고 짝은 남는다 */
+  app.rgPlace("rg1", "m1", w0, null);
+  assert.deepEqual(weeks()[0].slots[0], [other]);
+  /* 쉼 — 함께 발표째로 한 주 밀린다 */
+  app.rgPlace("rg1", "m6", null, w0, 2, { join: true });
+  const before = weeks()[0].slots.map((x) => x.slice());
+  app.rgSkip("rg1", "semN", w0);
+  const nextLive = weeks().find((x) => !x.off && x.wk > w0);
+  assert.deepEqual(nextLive.slots, before);
   assert.doesNotThrow(() => app.doRender());
 });

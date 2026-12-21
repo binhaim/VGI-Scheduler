@@ -1297,6 +1297,12 @@
   .rg-row.past{opacity:.55;}
   .rg-row.mine td{background:#fff8dc;}
   .rg-row.mine .rg-no{color:var(--ink);}
+  .rg-slot{display:flex;flex-wrap:wrap;align-items:center;gap:4px;}
+  .rg-amp{font-size:11px;color:var(--muted);font-weight:700;}
+  .rg-join{display:none;font-size:11px;font-weight:700;color:var(--ok);border:1.5px dashed var(--ok);border-radius:999px;padding:2px 8px;cursor:pointer;user-select:none;}
+  .rg-seat:hover .rg-join,.rg-dragging .rg-join,.rg-join.on{display:inline-flex;}
+  .rg-join.rg-hover{background:var(--ok);color:#fff;border-style:solid;}
+  #rg-export.exporting .rg-join{display:none!important;}
   .rg-seat.rg-hover{background:var(--ok-soft);box-shadow:inset 0 0 0 2px var(--ok);}
   .rg-dragging .rg-seat[data-rgseat] .rg-empty{border-color:var(--ok);color:var(--ok);}
   /* 명단 — 끌어서 표에 놓는다 */
@@ -1317,12 +1323,9 @@
   .rg-grp-h span{font-weight:600;color:var(--muted);}
   .g-S{--gc:hsl(265,42%,42%);--gs:hsla(265,60%,60%,.10);}
   .g-J{--gc:hsl(170,45%,30%);--gs:hsla(170,55%,45%,.10);}
-  .rg-tbl th.rg-gh{color:var(--gc);border-bottom:2px solid var(--gc);}
-  .rg-seat.g-S,.rg-seat.g-J{box-shadow:inset 3px 0 0 var(--gs);}
   .rg-rank{border:1px solid var(--line-2);background:var(--surface);border-radius:999px;font-size:10px;font-weight:700;
     color:var(--muted);padding:0 6px;cursor:pointer;line-height:1.6;}
   .rg-rank:hover{border-color:var(--ink);color:var(--ink);}
-  .rg-odd{font-size:10px;font-weight:800;color:var(--accent);margin-left:4px;cursor:help;}
   .rg-side-sum{font-size:11.5px;color:var(--muted);padding:6px 3px 2px;border-top:1px dashed var(--line-2);margin-top:4px;}
   .rg-side-sum b{color:var(--ink);}
   .rg-fold summary{cursor:pointer;font-size:12px;font-weight:700;color:var(--ink-2);padding:6px 3px 2px;}
@@ -2352,15 +2355,21 @@ function rgSetRank(mtid,mid,g){
   rgEnsureRoster(mtid);
   rgUpdate(mtid,{[`rank/${mid}`]:g==='S'?'S':'J'});
 }
-/* 자리 → mid 배열 (빈 자리는 null). 자리 수보다 많이 들어 있으면 뒤에 붙인다 */
-function rgSeats(node,per){
-  const who=node?.who||{}, out=Array(per).fill(null), extra=[];
+/* 자리 → 발표자 배열의 배열. 한 자리(발표 하나)를 두 명이 함께 할 수 있다 — who에서 같은 자리 번호.
+   자리 수보다 뒤 번호에 있는 사람은 빈 자리로 당기고, 없으면 뒤에 붙인다 */
+const RG_MAX_CO=2;
+function rgSlots(node,per){
+  const who=node?.who||{}, out=Array.from({length:per},()=>[]), extra=[];
   Object.keys(who).filter(m=>who[m]!=null&&who[m]!==false)
-    .sort((a,b)=>Number(who[a])-Number(who[b]))
-    .forEach(m=>{ const i=Number(who[m])-1; if(i>=0&&i<per&&!out[i]) out[i]=m; else extra.push(m); });
-  extra.forEach(m=>{ const i=out.indexOf(null); if(i>=0) out[i]=m; else out.push(m); });
+    .sort((a,b)=>Number(who[a])-Number(who[b])||memberName(a).localeCompare(memberName(b),'ko')||(a<b?-1:a>b?1:0))
+    .forEach(m=>{ const i=Number(who[m])-1; if(i>=0&&i<per) out[i].push(m); else extra.push(m); });
+  extra.forEach(m=>{ const s=out.find(x=>!x.length); if(s) s.push(m); else out.push([m]); });
   return out;
 }
+/* 자리마다 첫 발표자 (빈 자리는 null) */
+const rgSeats=(node,per)=>rgSlots(node,per).map(s=>s[0]||null);
+/* 그 주 발표자 전부 (함께 발표 포함) */
+const rgAll=(node,per)=>rgSlots(node,per).flat();
 /* 로테이션을 둘 만한 미팅 — 이미 로테이션이 있거나, 종류가 논문 리딩이거나, 이름에 reading/리딩/논문 */
 function rgCandidates(){
   const ids=Object.keys(state.meetings||{});
@@ -2444,7 +2453,8 @@ function rgWeeks(mtid,sid){
     if(!off) n++;
     out.push({wk,no,n:off?0:n,s,e,kind,off,skip:!!node.skip,
       evs:evs.map(o=>o.id),live:live.map(o=>o.id),
-      seats:rgSeats(node,per),papers:node.papers||{},note:node.note||''});
+      ...(sl=>({slots:sl,seats:sl.map(x=>x[0]||null),all:sl.flat()}))(rgSlots(node,per)),
+      papers:node.papers||{},note:node.note||''});
   }
   return out;
 }
@@ -2502,7 +2512,7 @@ function rgCursor(mtid,firstWk,roster){
   const keys=Object.keys(weeks).filter(k=>k<firstWk).sort().reverse();
   for(const k of keys){
     if(weeks[k]?.skip) continue;
-    const seats=rgSeats(weeks[k],per).filter(Boolean);
+    const seats=rgAll(weeks[k],per);
     for(let i=seats.length-1;i>=0;i--){
       const at=roster.indexOf(seats[i]);
       if(at>=0) return (at+1)%roster.length;
@@ -2513,7 +2523,7 @@ function rgCursor(mtid,firstWk,roster){
 /* 이번 학기 발표 횟수 (쉬는 주 제외) */
 function rgCounts(weeks){
   const c={};
-  weeks.forEach(w=>{ if(!w.off) w.seats.forEach(m=>{ if(m) c[m]=(c[m]||0)+1; }); });
+  weeks.forEach(w=>{ if(!w.off) w.all.forEach(m=>{ c[m]=(c[m]||0)+1; }); });
   return c;
 }
 const rgPastWeek=w=>!!(w.e&&w.e<Date.now());
@@ -2529,11 +2539,12 @@ function rgPlan(mtid,sid,reset,roster){
   const out={upd:{},made:0,first:null,firstBy:{},target:[],before:{}};
   if(!roster.length||!weeks.length) return out;
   const target=out.target=weeks.filter(w=>!w.off&&!rgPastWeek(w));
-  const seats={};
+  const seats={}, cur={};
   target.forEach(w=>{ out.before[w.wk]=rgOf(mtid).weeks?.[w.wk]?.who||null;
-    seats[w.wk]=reset?Array(per).fill(null):w.seats.slice(); });
+    seats[w.wk]=reset?Array(per).fill(null):w.seats.slice(0,per);
+    cur[w.wk]=reset?[]:w.all.slice(); });                     // 함께 발표하는 사람도 그 주엔 이미 발표자
   const cnt={}; roster.forEach(m=>cnt[m]=0);
-  weeks.forEach(w=>{ if(w.off) return; (seats[w.wk]||w.seats).forEach(m=>{ if(m&&cnt[m]!=null) cnt[m]++; }); });
+  weeks.forEach(w=>{ if(w.off) return; (cur[w.wk]||w.all).forEach(m=>{ if(cnt[m]!=null) cnt[m]++; }); });
   /* 그룹마다 따로 — 명단 순서도, 지난번 다음 순번(cursor)도 그룹 안에서 센다 */
   const pools={};
   const pool=g=>{
@@ -2548,13 +2559,15 @@ function rgPlan(mtid,sid,reset,roster){
     for(let i=0;i<per;i++){
       if(arr[i]) continue;
       const g=rgSeatGroup(mtid,i), P=pool(g);
-      const pick=P.list.filter(m=>!arr.includes(m))
+      const pick=P.list.filter(m=>!cur[w.wk].includes(m))
         .sort((a,b)=>away(a)-away(b)||cnt[a]-cnt[b]||P.dist(a)-P.dist(b))[0];
       if(!pick) continue;                                    // 그 그룹에 사람이 없으면 그 자리만 비워 둔다
-      arr[i]=pick; cnt[pick]++; out.made++;
+      arr[i]=pick; cur[w.wk].push(pick); cnt[pick]++; out.made++;
+      if(!reset) out.upd[`weeks/${w.wk}/who/${pick}`]=i+1;   // 이미 있는 사람(함께 발표 포함)은 건드리지 않는다
       if(!out.first) out.first=pick;
       if(g&&!out.firstBy[g]) out.firstBy[g]=pick;
     }
+    if(!reset) return;
     const who={}; arr.forEach((m,i)=>{ if(m) who[m]=i+1; });
     out.upd[`weeks/${w.wk}/who`]=Object.keys(who).length?who:null;
   });
@@ -2584,8 +2597,9 @@ function rgClear(mtid,sid){
 /* 발표자 옮기기 — 끌어다 놓기·클릭 두 번 공용.
    fromWk가 없으면 명단에서 꺼낸 것. toWk가 없으면 그 주에서 빼기.
    놓는 자리에 사람이 있으면: 다른 주에서 왔으면 맞바꾸고, 명단에서 왔으면 그 사람을 밀어낸다.
-   발표 제목(papers)은 사람을 따라간다. */
-function rgPlace(mtid,mid,fromWk,toWk,toSeat){
+   opt.occ — 맞바꿀 사람(함께 발표하는 자리에서 누구와 바꿀지). opt.join — 밀어내지 않고 함께 발표.
+   발표 제목(papers)은 사람을 따라간다. 함께 발표에 들어가면 그 자리 제목을 같이 쓴다. */
+function rgPlace(mtid,mid,fromWk,toWk,toSeat,opt={}){
   const per=rgPer(mtid), W=wk=>rgOf(mtid).weeks?.[wk]||{};
   const upd={}, P=(wk,f,m)=>`weeks/${wk}/${f}/${m}`;
   const paperOf=(wk,m)=>W(wk).papers?.[m]||null;
@@ -2595,10 +2609,20 @@ function rgPlace(mtid,mid,fromWk,toWk,toSeat){
     rgUpdate(mtid,upd); return true;
   }
   const seat=Math.max(1,Number(toSeat)||1);
-  const tSeats=rgSeats(W(toWk),per);
-  const occ=tSeats[seat-1]||null;
-  if(occ===mid) return false;
+  const slot=rgSlots(W(toWk),per)[seat-1]||[];
+  if(slot.includes(mid)) return false;
   const fromSeat=fromWk?Number(W(fromWk).who?.[mid])||null:null;
+  if(opt.join&&slot.length){                                   // 함께 발표
+    if(slot.length>=RG_MAX_CO){ toast(`한 발표는 ${RG_MAX_CO}명까지 함께 할 수 있습니다`); return false; }
+    if(fromWk!==toWk&&W(toWk).who?.[mid]!=null){ toast(`${memberName(mid)} 님은 이미 그 주 발표자입니다`); return false; }
+    const mine=fromWk?paperOf(fromWk,mid):null, shared=slot.map(m=>paperOf(toWk,m)).find(Boolean)||null;
+    if(fromWk&&fromWk!==toWk){ upd[P(fromWk,'who',mid)]=null; upd[P(fromWk,'papers',mid)]=null; }
+    upd[P(toWk,'who',mid)]=seat;
+    upd[P(toWk,'papers',mid)]=shared||mine;
+    if(!shared&&mine) slot.forEach(m=>upd[P(toWk,'papers',m)]=mine);
+    rgUpdate(mtid,upd); return true;
+  }
+  const occ=opt.occ&&slot.includes(opt.occ)?opt.occ:(slot[0]||null);
   if(fromWk===toWk){                                           // 같은 주 안에서 자리만
     upd[P(toWk,'who',mid)]=seat;
     if(occ) upd[P(toWk,'who',occ)]=fromSeat;
@@ -2629,7 +2653,7 @@ function rgSkip(mtid,sid,wk){
   if(cancelled.length) cancelled.forEach(id=>setOccCancel(id,true,true));
   else upd[`weeks/${wk}/skip`]=true;
   rgUpdate(mtid,upd);
-  const dropped=chain.length>1?rgSeats(snap[chain.length-1],rgPer(mtid)).filter(Boolean):[];
+  const dropped=chain.length>1?rgAll(snap[chain.length-1],rgPer(mtid)):[];
   const msg=`${rgWhen(w)}은 쉽니다${cancelled.length?' (시간표 회차도 취소)':''} — 발표자를 한 주씩 미뤘습니다`
     +(dropped.length?` · 마지막 주 ${namesOf(dropped)} 님은 자리가 없어 빠졌습니다`:'');
   toast(msg,{undo:()=>{
@@ -2650,19 +2674,19 @@ function rgUnskip(mtid,sid,wk){
 function rgPresentersOf(ev){
   const mtid=ev?.seriesId||ev?.meetingId; if(!mtid) return [];
   const node=state.rotations?.[mtid]?.weeks?.[mondayOf(fmtDate(new Date(Number(ev.start))))];
-  return node?rgSeats(node,rgPer(mtid)).filter(Boolean):[];
+  return node?rgAll(node,rgPer(mtid)):[];
 }
 /* 발표 제목은 조정자 또는 발표자 본인이 적는다 */
 const canEditPaper=mid=>isManager()||(!!state.me&&state.me===mid);
 /* 메신저에 붙여 넣을 텍스트 */
 function rgText(mtid,sid){
   const mt=state.meetings[mtid], sem=state.semesters[sid];
-  const sp=rgSplit(mtid);
-  const lines=[`[${mt?.title||'리딩 그룹'}] ${sem?.name||''} 발표 순서${sp?` (${'Senior / '.repeat(sp.S)}${'Junior / '.repeat(sp.J)}`.replace(/ \/ $/,')'):''}`];
+  const lines=[`[${mt?.title||'리딩 그룹'}] ${sem?.name||''} 발표 순서`];
   rgWeeks(mtid,sid).forEach(w=>{
     const when=rgWhen(w);
     if(w.off){ lines.push(`${w.no}주 ${when} — 쉼${w.note?` (${w.note})`:''}`); return; }
-    const who=w.seats.filter(Boolean).map(m=>memberName(m)+(w.papers[m]?` — ${w.papers[m]}`:''));
+    const who=w.slots.filter(x=>x.length).map(x=>{ const pp=x.map(m=>w.papers[m]).find(Boolean);
+      return x.map(memberName).join(' & ')+(pp?` — ${pp}`:''); });
     lines.push(`${w.no}주 ${when} ${who.length?who.join(' / '):'(미정)'}${w.note?` · ${w.note}`:''}`);
   });
   return lines.join('\n');
@@ -3964,7 +3988,7 @@ function viewReading(){
         <div class="sub" style="margin-top:4px">${sp
           ?`매주 <b>Senior ${sp.S}명 + Junior ${sp.J}명</b> — 두 그룹이 각자 순서대로 돕니다. `
           :`매주 <b>${per}명</b>씩 돌아가며 발표합니다. `}${mgr
-          ?'이름을 <b>끌어서</b> 다른 주·자리에 놓으면 맞바꾸고, 오른쪽 명단에서 끌어오면 그 자리에 들어갑니다. 쉬는 주는 <b>쉼</b> — 뒤 발표자가 한 주씩 밀립니다.'
+          ?'이름을 <b>끌어서</b> 다른 주·자리에 놓으면 맞바꾸고, 오른쪽 명단에서 끌어오면 그 자리에 들어갑니다. 이름 옆 <b>＋함께</b>에 놓으면 두 명이 함께 발표합니다. 쉬는 주는 <b>쉼</b> — 뒤 발표자가 한 주씩 밀립니다.'
           :'내 이름이 강조되어 보입니다. 발표 제목은 본인 칸에 직접 적을 수 있어요.'}</div></div>
       <div class="rg-tools">${mtSel}
         <select data-act="rgsem" aria-label="학기">${semOpts}</select>
@@ -3992,7 +4016,7 @@ function viewReading(){
   const maxSeats=Math.max(per,...weeks.map(w=>w.seats.length));
   const pick=state.rgPick;
   /* 내 발표 — 보는 사람이 제일 먼저 찾는 것 */
-  const mine=state.me?weeks.filter(w=>!w.off&&w.seats.includes(state.me)):[];
+  const mine=state.me?weeks.filter(w=>!w.off&&w.all.includes(state.me)):[];
   const meLine=state.me&&state.members[state.me]
     ?`<div class="rg-me">${mine.length
         ?`<b>내 발표</b> ${mine.map(w=>`<span class="rg-me-d">${rgWhen(w)}</span>`).join('')}`
@@ -4011,21 +4035,25 @@ function viewReading(){
       mid=`<td class="rg-offcell" colspan="${maxSeats}">${why}</td>`;
     }else{
       mid=Array.from({length:maxSeats},(_,i)=>{
-        const m=w.seats[i]||null;
+        const slot=w.slots[i]||[], m=slot[0]||null;
         if(i>=per&&!m) return '<td class="rg-seat none"></td>';
-        const cand=mgr&&pick&&!(pick.wk===w.wk&&pick.mid===m)&&!(m&&pick.wk!==w.wk&&w.seats.includes(pick.mid));
-        const paper=m?(canEditPaper(m)
-          ?`<input type="text" class="rg-paper" value="${esc(w.papers[m]||'')}" placeholder="발표 제목" data-act="rgpaper" data-wk="${w.wk}" data-mid="${m}" aria-label="${esc(memberName(m))} 발표 제목">`
-          :(w.papers[m]?`<span class="rg-paper-t">${esc(w.papers[m])}</span>`:'')):'';
-        const g=rgSeatGroup(mtid,i), odd=g&&m&&rgRankOf(mtid,m)!==g;
-        return `<td class="rg-seat${m?'':' empty'}${cand?' cand':''}${i>=per?' over':''}${g?' g-'+g:''}" ${mgr?`data-act="rgseat" data-rgseat="1" data-wk="${w.wk}" data-seat="${i+1}"`:''}>
-          ${m?rgChip(m,w.wk,w):`<span class="rg-empty">${mgr?'＋':'미정'}</span>`}${odd?`<span class="rg-odd" title="${RG_GLABEL[rgRankOf(mtid,m)]}인데 ${RG_GLABEL[g]} 자리에 있습니다">${rgRankOf(mtid,m)}</span>`:''}${paper}</td>`;
+        const cand=mgr&&pick&&!slot.includes(pick.mid)&&!(m&&pick.wk!==w.wk&&w.all.includes(pick.mid));
+        /* 함께 발표하면 제목은 하나 — 자리의 첫 제목을 보여 주고, 고치면 함께하는 사람 모두에게 쓴다 */
+        const pp=slot.map(x=>w.papers[x]).find(Boolean)||'';
+        const paper=m?(slot.some(canEditPaper)
+          ?`<input type="text" class="rg-paper" value="${esc(pp)}" placeholder="발표 제목" data-act="rgpaper" data-wk="${w.wk}" data-mid="${slot.join(',')}" aria-label="${esc(slot.map(memberName).join(', '))} 발표 제목">`
+          :(pp?`<span class="rg-paper-t">${esc(pp)}</span>`:'')):'';
+        const join=mgr&&slot.length&&slot.length<RG_MAX_CO&&i<per
+          ?`<span class="rg-join${pick&&cand?' on':''}" data-rgjoin="1" data-act="rgjoin" data-wk="${w.wk}" data-seat="${i+1}" title="여기에 놓으면 ${esc(memberName(m))} 님과 함께 발표합니다">＋함께</span>`:'';
+        const chips=slot.map(x=>rgChip(x,w.wk,w)).join('<span class="rg-amp">&amp;</span>');
+        return `<td class="rg-seat${m?'':' empty'}${slot.length>1?' co':''}${cand?' cand':''}${i>=per?' over':''}" ${mgr?`data-act="rgseat" data-rgseat="1" data-wk="${w.wk}" data-seat="${i+1}"`:''}>
+          <div class="rg-slot">${m?chips:`<span class="rg-empty">${mgr?'＋':'미정'}</span>`}${join}</div>${paper}</td>`;
       }).join('');
     }
     const act=mgr?(w.off
       ?(w.kind==='none'?'':`<button class="btn ghost sm" data-act="rgunskip" data-wk="${w.wk}" title="이 주를 다시 진행합니다${w.kind==='cancelled'?' (취소한 회차도 되살림)':''}">다시 진행</button>`)
       :`<button class="btn ghost sm" data-act="rgskip" data-wk="${w.wk}" title="이 주는 쉽니다 — ${w.live.length?'시간표 회차도 취소하고, ':''}이 주부터 발표자를 한 주씩 뒤로 밉니다">쉼</button>`):'';
-    return `<tr class="rg-row${w.off?' off':''}${past?' past':''}${state.me&&w.seats.includes(state.me)&&!w.off?' mine':''}">
+    return `<tr class="rg-row${w.off?' off':''}${past?' past':''}${state.me&&w.all.includes(state.me)&&!w.off?' mine':''}">
       <td class="rg-no">${w.no}주</td><td class="rg-when">${when}</td>${mid}
       <td class="rg-note">${noteCell}</td>${mgr?`<td class="rg-act">${act}</td>`:''}</tr>`;
   }).join('');
@@ -4070,7 +4098,7 @@ function viewReading(){
       <div class="rg-main">${tools}
         <div class="rg-wrap scroll"><div id="rg-export">
           <div class="agg-export-title">${esc(mt.title)} · ${esc(sem.name)} 발표 순서<span>${mdLabel(sem.startDate)}~${mdLabel(sem.endDate)}${where}</span></div>
-          <table class="rg-tbl"><thead><tr><th>주차</th><th>날짜</th>${sp?`${sp.S?`<th colspan="${sp.S}" class="rg-gh g-S">Senior</th>`:''}${sp.J?`<th colspan="${sp.J}" class="rg-gh g-J">Junior</th>`:''}${maxSeats>per?`<th colspan="${maxSeats-per}"></th>`:''}`:`<th colspan="${maxSeats}">발표</th>`}<th>메모</th>${mgr?'<th></th>':''}</tr></thead>
+          <table class="rg-tbl"><thead><tr><th>주차</th><th>날짜</th><th colspan="${maxSeats}">발표</th><th>메모</th>${mgr?'<th></th>':''}</tr></thead>
           <tbody>${rows||`<tr><td colspan="${maxSeats+4}" class="empty">이 학기에 해당하는 주가 없습니다.</td></tr>`}</tbody></table>
         </div></div>
       </div>
@@ -4285,7 +4313,8 @@ function viewHelp(){
         <div class="tut-section"><h3><span class="tut-num">6</span>리딩 그룹 — 학기별 발표 순서</h3>
           <p><b>리딩 그룹</b> 탭은 매주 2명씩 돌아가며 발표하는 순서표입니다. 기본으로 <b>다음 학기</b>를 보여주고, 아직 등록되지 않았으면 그 자리에서 학기를 만들 수 있어요(활성 학기는 그대로). 날짜·시각은 리딩 그룹 미팅의 회차에서 읽고, 회차가 아직 없는 먼 주는 <b>예정</b>으로 표시됩니다.</p>
           <p><b>빈 자리 채우기</b>는 오른쪽 명단 순서대로 채우되, 지난 학기 마지막 발표자 다음 사람부터 이어 가고, 그 주에 휴가·출장(✈)인 사람은 다음 주로 미룹니다. 이름을 <b>끌어서</b> 다른 주에 놓으면 맞바꾸고, 명단에서 끌어오면 그 자리에 넣고, 명단으로 끌면 뺍니다(클릭으로 집고 놓아도 됩니다). <b>쉼</b>을 누르면 그 주 회차가 취소되고 뒤 발표자가 한 주씩 밀립니다. 발표 제목은 본인이 직접 적을 수 있고, 시간표 블록에도 그 주 발표자가 나옵니다. <b>텍스트 복사</b>로 메신저에 바로 붙여 넣으세요.</p>
-          <p><b>Senior/Junior 나누기</b>를 켜면 매주 Senior 한 명 + Junior 한 명(인원은 따로 조절)으로 짜고, 두 그룹이 각자 순서대로 돕니다. 처음엔 모두 Junior — 명단에서 Senior 칸으로 끌거나 <b>→S</b>를 누르세요.</p></div>
+          <p><b>Senior/Junior 나누기</b>를 켜면 매주 Senior 한 명 + Junior 한 명(인원은 따로 조절)으로 짜고, 두 그룹이 각자 순서대로 돕니다(표의 발표 칸은 구분 없이 보입니다). 처음엔 모두 Junior — 명단에서 Senior 칸으로 끌거나 <b>→S</b>를 누르세요.</p>
+          <p><b>함께 발표</b> — 발표 하나를 두 명이 할 수도 있어요. 이름을 끌어 다른 사람 옆 <b>＋함께</b>에 놓으면 같은 자리에 들어가고, 발표 제목도 하나를 같이 씁니다. 함께 발표도 두 사람 모두 1회로 셉니다.</p></div>
         <div class="tut-section"><h3><span class="tut-num">7</span>내보내기·구독</h3>
           <p>시간표를 <b>PNG</b>나 <b>.ics</b>로 저장하거나, <b>개인 구독</b> 링크를 Google/Apple 캘린더에 등록하면 내 회차와 예외가 자동으로 들어옵니다. 멤버·학기·칸 단위는 <b>설정</b> 탭에서 관리합니다.</p></div>
       </div>
@@ -4402,13 +4431,13 @@ function bindEvents(){
     'mtunconfirm','mtboard','mtlist','memadd','memfield','memdelete','memactive','memalways',
     'semadd','semfield','semdelete','semactive','setfield','mtmanager',
     'projadd','projdelete','projmember','projname','avpick',
-    'rgchip','rgseat','rgfill','rgreset','rgclear','rgskip','rgunskip','rgroster','rgshuffle','rgsemnew','rgnote','rgper','rgunpick','rgsplit','rgsplitn','rgrank']);
+    'rgchip','rgseat','rgfill','rgreset','rgclear','rgskip','rgunskip','rgroster','rgshuffle','rgsemnew','rgnote','rgper','rgunpick','rgsplit','rgsplitn','rgrank','rgjoin']);
   function actAllowed(act,t){
     if(MANAGER_ACTS.has(act)&&!isManager()){toast('조정자만 고칠 수 있습니다');return false;}
     if(act==='xnew'&&!canEditAv(t.dataset.mid||state.avMember)){toast('본인 예외만 추가할 수 있습니다');return false;}
     if(act==='xopen'&&!canEditAv(state.exceptions[t.dataset.xid]?.mid)){toast('본인 예외만 고칠 수 있습니다');return false;}
     if(act==='xsave'&&state.xDraft&&!canEditAv(state.xDraft.mid)){toast('본인 예외만 저장할 수 있습니다');return false;}
-    if(act==='rgpaper'&&!canEditPaper(t.dataset.mid)){toast('발표 제목은 본인 또는 조정자만 적을 수 있습니다');return false;}
+    if(act==='rgpaper'&&!String(t.dataset.mid||'').split(',').some(canEditPaper)){toast('발표 제목은 본인 또는 조정자만 적을 수 있습니다');return false;}
     if(act==='xdelete'||act==='xmodaldelete'){
       const x=state.exceptions[t.dataset.xid]||state.exceptions[state.xDraft?.id];
       if(x&&!canEditAv(x.mid)){toast('본인 예외만 지울 수 있습니다');return false;}
@@ -4619,7 +4648,7 @@ function bindEvents(){
       const seatTd=t.closest('[data-rgseat]');
       if(pick&&(act==='rgseat'||(seatTd&&!(pick.mid===mid&&pick.wk===wk)))){   // 집은 사람을 이 자리에
         const tw=seatTd?.dataset.wk||wk;
-        if(tw) rgPlace(mtid,pick.mid,pick.wk||null,tw,Number(seatTd?.dataset.seat)||1);
+        if(tw) rgPlace(mtid,pick.mid,pick.wk||null,tw,Number(seatTd?.dataset.seat)||1,{occ:mid});
         state.rgPick=null; render(); return;
       }
       if(pick&&!seatTd&&pick.wk&&act==='rgchip'&&!wk){                          // 집은 사람을 명단에 놓기 = 그 주에서 빼기
@@ -4630,6 +4659,12 @@ function bindEvents(){
       render(); return;
     }
     if(act==='rgunpick'){state.rgPick=null;render();return;}
+    if(act==='rgjoin'){
+      const pick=state.rgPick;
+      if(!pick){toast('함께 발표할 사람 이름을 끌어 와 ＋함께에 놓거나, 이름을 누른 뒤 ＋함께를 누르세요');return;}
+      rgPlace(rgMtId(),pick.mid,pick.wk||null,t.dataset.wk,Number(t.dataset.seat)||1,{join:true});
+      state.rgPick=null; render(); return;
+    }
     if(act==='rgsplit'){
       const mtid=rgMtId(), on=!!rgSplit(mtid);
       rgEnsureRoster(mtid);
@@ -4787,7 +4822,7 @@ function bindEvents(){
       rgSetSplit(mtid,sp); render();}
     else if(act==='rgper'){rgUpdate(rgMtId(),{perWeek:Number(v)||RG_PER_WEEK});render();}
     else if(act==='rgnote'){rgUpdate(rgMtId(),{[`weeks/${t.dataset.wk}/note`]:v.trim()||null});}
-    else if(act==='rgpaper'){rgUpdate(rgMtId(),{[`weeks/${t.dataset.wk}/papers/${t.dataset.mid}`]:v.trim()||null});}
+    else if(act==='rgpaper'){const u={}; String(t.dataset.mid||'').split(',').filter(Boolean).forEach(m=>u[`weeks/${t.dataset.wk}/papers/${m}`]=v.trim()||null); rgUpdate(rgMtId(),u);}
     else if(act==='caltype'){state.calType=v;render();}
     else if(act==='avmember'){state.avMember=v;render();}
     else if(act==='avsemester'){state.avSemester=v;render();}
@@ -5124,7 +5159,7 @@ function bindEvents(){
   let rgP=null, rgGhost=null, rgHover=null, rgRaf=0, rgAt=null;
   const rgTargetAt=(x,y)=>{
     const el=document.elementFromPoint(x,y); if(!el?.closest) return null;
-    return el.closest('[data-rgseat]')||el.closest('[data-rgritem]')||el.closest('[data-rggroup]')||el.closest('[data-rgside]');
+    return el.closest('[data-rgjoin]')||el.closest('[data-rgseat]')||el.closest('[data-rgritem]')||el.closest('[data-rggroup]')||el.closest('[data-rgside]');
   };
   function rgBegin(){
     rgP.started=true; rgDrag=true; enterDrag();
@@ -5145,7 +5180,7 @@ function bindEvents(){
   }
   function rgEnd(apply){
     if(rgRaf){cancelAnimationFrame(rgRaf);rgRaf=0;}
-    const p=rgP, t=rgHover;
+    const p=rgP, t=rgHover, at=rgAt;
     rgHover?.classList.remove('rg-hover'); rgHover=null;
     if(rgGhost){rgGhost.remove();rgGhost=null;}
     p?.src?.classList.remove('lifted');
@@ -5153,8 +5188,11 @@ function bindEvents(){
     rgP=null; rgAt=null; rgDrag=false; exitDrag();
     if(apply&&p&&t){
       const mtid=rgMtId();
-      if(t.dataset.rgseat){                                       // 표의 자리에
-        rgPlace(mtid,p.mid,p.wk||null,t.dataset.wk,Number(t.dataset.seat)||1);
+      if(t.dataset.rgjoin){                                       // ＋함께 — 그 자리에 같이
+        rgPlace(mtid,p.mid,p.wk||null,t.dataset.wk,Number(t.dataset.seat)||1,{join:true});
+      }else if(t.dataset.rgseat){                                 // 표의 자리에 (함께 발표 자리면 놓은 이름과 맞바꿈)
+        const occ=at?document.elementFromPoint(at.x,at.y)?.closest?.('[data-rgchip]')?.dataset.mid:null;
+        rgPlace(mtid,p.mid,p.wk||null,t.dataset.wk,Number(t.dataset.seat)||1,{occ});
       }else if(t.dataset.rgritem&&!p.wk){                         // 명단 안에서 순서 바꾸기 (다른 그룹 사람 앞이면 소속도)
         if(t.dataset.mid!==p.mid){ rgEnsureRoster(mtid); rgReorder(mtid,p.mid,t.dataset.mid);
           if(t.dataset.g&&rgRankOf(mtid,p.mid)!==t.dataset.g) rgSetRank(mtid,p.mid,t.dataset.g); }
