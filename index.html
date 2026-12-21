@@ -1592,6 +1592,7 @@ let state={
   meetings:{}, events:{}, exceptions:{}, availability:{}, rotations:{},
   // 리딩 그룹 탭 — 어떤 미팅의 어느 학기 로테이션을 보나, 클릭으로 집은 발표자, 다음 학기 만들기 초안
   rgMt:'', rgSem:'', rgPick:null, rgSemDraft:null,
+  rgRosterOpen:false,  // '명단 편집' 접힘 — 다시 그려도 열린 채로 (토글할 때마다 화면 전체를 다시 그린다)
   // Calendar 탭
   calMode:'week',
   calHideOff:false,  // 취소된 회차 숨기기 (설정은 localStorage vgi.calHideOff)                         // 'week'(기본) | 'month' — start()에서 저장값 복원
@@ -3984,7 +3985,7 @@ function viewReading(){
           ${rgChip(m,'',null)}<span class="rg-cnt${(cnt[m]||0)===lo&&lo<hi?' lo':''}">${cnt[m]||0}회</span>${m===nextUp&&filled<seatsTotal?'<em class="rg-next" title="빈 자리를 채우면 이 사람부터 들어갑니다">다음</em>':''}</div>`).join('')
         :'<div class="pz-empty">명단이 비었습니다.</div>'}
       <div class="rg-side-sum">이번 학기 ${lo===hi?`모두 <b>${lo}회</b>`:`<b>${lo}~${hi}회</b>`} · 자리 ${filled}/${seatsTotal}</div>
-      ${mgr?`<details class="rg-fold"${roster.length?'':' open'}><summary>명단 편집</summary>
+      ${mgr?`<details class="rg-fold"${state.rgRosterOpen||!roster.length?' open':''}><summary data-act="rgfold">명단 편집</summary>
         <div class="sub" style="margin:6px 0">켜진 사람만 로테이션에 들어갑니다. 위 명단에서 끌어 순서를 바꿀 수 있어요.</div>
         <div class="rg-tog">${membersSorted(false).map(m=>`<button type="button" class="grp-tog ${roster.includes(m)?'on':''}" data-act="rgroster" data-mid="${m}">${esc(memberName(m))}</button>`).join('')}</div>
         <button class="btn ghost sm" data-act="rgshuffle" style="margin-top:8px" ${roster.length>1?'':'disabled'} title="로테이션 순서를 무작위로 섞습니다">순서 섞기</button>
@@ -4564,6 +4565,7 @@ function bindEvents(){
       render(); return;
     }
     if(act==='rgunpick'){state.rgPick=null;render();return;}
+    if(act==='rgfold'){e.preventDefault(); state.rgRosterOpen=!t.closest('details')?.open; render(); return;}
     if(act==='rgfill'||act==='rgreset'){
       const sid=rgSemId(), mtid=rgMtId(); if(!sid||!mtid)return;
       if(act==='rgreset'&&rgWeeks(mtid,sid).some(w=>!w.off&&!rgPastWeek(w)&&w.seats.some(Boolean))

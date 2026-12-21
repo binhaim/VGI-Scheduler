@@ -41,7 +41,7 @@ function reset(opts = {}) {
       mt2: { title: "CE 위클리", type: "meeting", durationMin: 60, participants: { m1: true, m0: true },
         recurrence: { freq: "weekly", interval: 1, until: A(TODAY, 60) }, status: "planning", ts: 2 },
     },
-    rgMt: "", rgSem: "", rgPick: null, rgSemDraft: null,
+    rgMt: "", rgSem: "", rgPick: null, rgSemDraft: null, rgRosterOpen: false,
     mtDraft: null, batch: null, calWeekend: false, mtListOpen: false, weekCancel: null,
     calMode: "week", calWeek: app.weekOf(TUE1)[0], calMonth: TUE1.slice(0, 7), calPick: null,
     calMember: "", calProject: "", calType: "", occPast: {}, occOpen: {},
@@ -255,4 +255,12 @@ test("조정자 화면과 텍스트 복사", () => {
   assert.match(txt, /^\[Reading Group\] 다음 학기 발표 순서/);
   assert.match(txt, /1주 \d+\/\d+\(화\) 가윤 \/ 나래/);
   assert.match(txt, /2주 \d+\/\d+\(화\) — 쉼/);
+});
+
+test("명단 편집 칸은 사람을 켜고 꺼도 열린 채로 남는다", () => {
+  reset();
+  assert.ok(!/<details class="rg-fold" open/.test(app.viewReading()), "처음엔 접혀 있다");
+  state.rgRosterOpen = true;                       // summary를 눌러 연 상태
+  app.rgToggleRoster("rg1", "m0");                 // 편집 → 다시 그림
+  assert.match(app.viewReading(), /<details class="rg-fold" open/);
 });
