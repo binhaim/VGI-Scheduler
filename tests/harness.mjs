@@ -25,6 +25,7 @@ const EXPORTS = [
   "rgWeeks", "rgSeats", "rgRoster", "rgFill", "rgPlan", "rgClear", "rgPlace", "rgSkip", "rgUnskip", "rgReorder",
   "rgToggleRoster", "rgCursor", "rgCounts", "rgCandidates", "rgMtId", "rgSemId", "rgNextSemId", "rgNextSemDraft",
   "rgCreateSem", "rgPresentersOf", "rgText", "canEditPaper", "viewReading", "weekBlockHtml", "viewWeekSelBar",
+  "rgSplit", "rgSetSplit", "rgSetRank", "rgRankOf", "rgSeatGroup",
 ];
 
 function installDomStubs() {

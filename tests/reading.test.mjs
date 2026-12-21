@@ -264,3 +264,72 @@ test("명단 편집 칸은 사람을 켜고 꺼도 열린 채로 남는다", () 
   app.rgToggleRoster("rg1", "m0");                 // 편집 → 다시 그림
   assert.match(app.viewReading(), /<details class="rg-fold" open/);
 });
+
+/* ---------------- Senior / Junior ---------------- */
+const seniorize = (...mids) => mids.forEach((m) => app.rgSetRank("rg1", m, "S"));
+
+test("Senior/Junior로 나누면 매주 1번 자리는 Senior, 2번은 Junior — 두 그룹이 각자 순서대로 돈다", () => {
+  reset();
+  app.rgSetSplit("rg1", { S: 1, J: 1 });
+  seniorize("m1", "m2");                                      // Senior 2명, Junior 4명
+  assert.equal(app.rgRankOf("rg1", "m3"), "J", "정하지 않은 사람은 Junior");
+  app.rgFill("rg1", "semN");
+  assert.deepEqual(seatsOf(0), ["m1", "m3"]);
+  assert.deepEqual(seatsOf(1), ["m2", "m4"]);
+  assert.deepEqual(seatsOf(2), ["m1", "m5"]);
+  assert.deepEqual(seatsOf(3), ["m2", "m6"]);
+  assert.deepEqual(seatsOf(4), ["m1", "m3"]);
+  weeks().forEach((w) => {
+    assert.equal(app.rgRankOf("rg1", w.seats[0]), "S");
+    assert.equal(app.rgRankOf("rg1", w.seats[1]), "J");
+  });
+  const c = app.rgCounts(weeks());
+  assert.equal(c.m1 + c.m2, 16, "Senior는 16주를 둘이 나눈다");
+  assert.equal(c.m3 + c.m4 + c.m5 + c.m6, 16);
+});
+
+test("그룹별 순번도 학기를 넘어 이어진다", () => {
+  reset();
+  app.rgSetSplit("rg1", { S: 1, J: 1 });
+  seniorize("m1", "m2", "m3");
+  state.rotations.rg1.weeks = { [A(SEM_START, -70)]: { who: { m2: 1, m5: 2 } } };
+  app.rgFill("rg1", "semN");
+  assert.deepEqual(seatsOf(0), ["m3", "m6"], "Senior는 m2 다음 m3, Junior는 m5 다음 m6");
+  assert.deepEqual(seatsOf(1), ["m1", "m4"]);
+});
+
+test("Senior 1명 + Junior 2명처럼 그룹 인원을 따로 정하고, 한 그룹이 비면 그 자리만 비운다", () => {
+  reset();
+  app.rgSetSplit("rg1", { S: 1, J: 2 });
+  assert.equal(weeks()[0].seats.length, 3);
+  app.rgFill("rg1", "semN");                                  // 아직 Senior가 없다
+  assert.deepEqual(weeks()[0].seats, [null, "m1", "m2"]);
+  seniorize("m6");
+  app.rgFill("rg1", "semN");
+  assert.equal(weeks()[0].seats[0], "m6", "Senior가 생기면 빈 Senior 자리만 채운다");
+  assert.equal(app.rgSeatGroup("rg1", 0), "S");
+  assert.equal(app.rgSeatGroup("rg1", 2), "J");
+});
+
+test("나누기 화면 — Senior/Junior 머리, 그룹별 명단, 소속이 다른 자리 표시, 해제하면 원래대로", () => {
+  reset();
+  app.rgSetSplit("rg1", { S: 1, J: 1 });
+  seniorize("m1");
+  app.rgFill("rg1", "semN");
+  let html = app.viewReading();
+  assert.match(html, /class="rg-gh g-S">Senior/);
+  assert.match(html, /class="rg-gh g-J">Junior/);
+  assert.match(html, /data-rggroup="S"[\s\S]*Senior · 1명/);
+  assert.match(html, /data-act="rgrank" data-mid="m1" data-g="J"/, "Senior 칸 사람은 →J 버튼");
+  assert.match(html, /Senior 1명 \+ Junior 1명/);
+  /* Junior를 Senior 자리에 손으로 넣으면 표시 */
+  const w0 = weeks()[0].wk;
+  app.rgPlace("rg1", "m4", null, w0, 1);
+  assert.match(app.viewReading(), /class="rg-odd" title="Junior인데 Senior 자리/);
+  assert.match(app.rgText("rg1", "semN"), /발표 순서 \(Senior \/ Junior\)/);
+  app.rgSetSplit("rg1", null);
+  html = app.viewReading();
+  assert.ok(!html.includes("data-rggroup"), "해제하면 한 명단");
+  assert.equal(app.rgRankOf("rg1", "m1"), "S", "소속은 기억해 둔다");
+  assert.doesNotThrow(() => app.doRender());
+});

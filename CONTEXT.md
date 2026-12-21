@@ -46,7 +46,7 @@ meetings/{mtid}      { title, type, participants:{mid:true}, durationMin, rangeS
                                    open?:true,           ← 종료일 없음('계속') — until은 null
                                    filledUntil?:"YYYY-MM-DD"}|null,   ← 회차를 어디까지 만들어 뒀나
                        confirmedEventId?, confirmedStart?, confirmedEnd?, ts }
-rotations/{mtid}     { perWeek(기본 2), roster:{mid:순번},          ← 리딩 그룹 발표 로테이션 (2026-12 추가)
+rotations/{mtid}     { perWeek(기본 2), roster:{mid:순번}, split?:{S,J}, rank?:{mid:'S'|'J'},   ← 리딩 그룹 발표 로테이션 (2026-12 추가)
                        weeks:{"월요일 YYYY-MM-DD":{who:{mid:자리(1부터)}, papers:{mid:"제목"}, note, skip}}, ts }
 events/{evid}        { title, type, start(ms), end(ms), participants:{mid:true},
                        projectId, location, meetingId?, ts,
@@ -193,6 +193,10 @@ events/{evid}        { title, type, start(ms), end(ms), participants:{mid:true},
       발표 제목(`papers`)은 사람을 따라간다. 드래그는 퍼즐 보드와 같은 원칙(고스트 `#rg-ghost` transform만, rAF, 드래그 중 `rgDrag`로 렌더 지연).
     - **쉼 `rgSkip`** — 그 주 회차가 있으면 `setOccCancel`로 취소(시간표에도 반영), 없으면 `skip` 표시. 그 주부터 발표자를 한 주씩 뒤로 밀고 마지막 주 사람은 빠진다(토스트로 알림·되돌리기).
       `rgUnskip`은 회차를 되살리고 그 주를 빈 자리로 둔다.
+    - **Senior/Junior 나누기** (2026-12-21) — `split:{S,J}`(그룹별 한 주 인원, 기본 1+1), `rank/{mid}='S'|'J'`(없으면 Junior).
+      자리 1..S는 Senior, 그 뒤는 Junior(`rgSeatGroup`). `rgPlan`이 자리마다 그 그룹 명단·그룹 안 cursor로 고르므로 **두 그룹이 각자 순서대로 돌고 학기를 넘어 이어진다**.
+      한 그룹이 비면 그 자리만 비운다. 명단 사이드바가 그룹 칸(`data-rggroup`)으로 나뉘어 끌어 옮기면 소속이 바뀌고(→S/→J 버튼도),
+      소속과 다른 자리에 손으로 넣으면 `rg-odd` 표시. 해제해도 `rank`는 남겨 둔다.
     - Firebase multi-path update(`weeks/{wk}/who/{mid}` 같은 키)를 쓰므로 `tests/harness.mjs`·`tests/preview.mjs`의 update 스텁도 슬래시 경로를 처리하게 고쳤다.
     - 테스트는 `tests/reading.test.mjs`(14개). 남은 것: 개인 구독 피드(`calendar/generate.js`)에는 아직 발표자가 안 들어간다 — `rotations`를 읽어 DESCRIPTION에 넣으면 된다.
   - **이태영님의 `viewMeetingBoard`(커밋 6eb91fb)는 이 머지에서 되돌렸다** (2026-08-31, 저장소 주인 결정).
