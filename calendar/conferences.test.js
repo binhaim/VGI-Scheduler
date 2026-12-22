@@ -136,3 +136,28 @@ test("구독용 .ics — 기본 학회의 마감과 학회 기간", () => {
   const conf = evs.find((e) => e.summary === "CVPR 2027");
   assert.ok(conf.startDate.isDate, "학회 기간은 종일");
 });
+
+test("SIGGRAPH — 'August 8 - 12, 2027'·UTC+0 22:00 마감", () => {
+  const SIG = `
+- title: ACM SIGGRAPH
+  description: ACM SIGGRAPH Annual Conference
+  confs:
+    - year: 2027
+      id: siggraph27
+      link: https://s2027.siggraph.org/
+      timeline:
+        - abstract_deadline: '2027-01-21 22:00:00'
+          deadline: '2027-01-28 22:00:00'
+          comment: 'Submissions form & conflicts / paper deadline'
+      timezone: UTC+0
+      date: August 8 - 12, 2027
+      place: Anaheim, California
+`;
+  const d = buildConferences({ "CG/sig": SIG }, { now: NOW });
+  const it = d.items.find((x) => x.key === "siggraph");
+  assert.equal(it.name, "SIGGRAPH 2027");
+  assert.deepEqual([it.start, it.end], ["2027-08-08", "2027-08-12"]);
+  assert.equal(it.deadlines[1].at, Date.UTC(2027, 0, 28, 22), "한국 시간 1/29 07:00");
+  assert.equal(it.deadlines[1].label, "논문 마감");
+  assert.ok(d.keys.find((k) => k.key === "siggraph").on && d.keys.find((k) => k.key === "siggraph_asia").on);
+});

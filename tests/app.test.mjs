@@ -1168,6 +1168,12 @@ test("학회 마감·기간이 시간표 종일 줄·월간 칸·다가오는 �
   /* 학회 고르기 — ACL 켜기, CVPR 끄기 */
   app.confToggle("acl"); app.confToggle("cvpr");
   assert.deepEqual([...app.confShown()].sort(), ["acl", "arr"]);
+  /* 나중에 기본 학회가 추가되면 — 고른 적 있는 사람에게도 켜져 보인다 */
+  state.confs.keys.push({ key: "siggraph", name: "SIGGRAPH", on: true });
+  assert.deepEqual([...app.confShown()].sort(), ["acl", "arr", "siggraph"]);
+  app.confToggle("siggraph");
+  assert.deepEqual([...app.confShown()].sort(), ["acl", "arr"], "끄면 꺼진 채로");
+  state.confs.keys.pop();
   assert.ok(!app.viewCalendar().includes("CVPR"));
   /* 월간에도 */
   state.calMode = "month"; state.calMonth = dl.slice(0, 7);
@@ -1178,6 +1184,9 @@ test("학회 마감·기간이 시간표 종일 줄·월간 칸·다가오는 �
   assert.ok(!html.includes("cf-chip"));
   state.confPanel = true;
   assert.match(app.viewConfStrip(), /학회 일정 보이기[\s\S]*conferences\.ics/);
+  assert.ok(!app.viewConfStrip().includes("갱신되지 않았습니다"));
+  state.confs.generated = Date.now() - 3 * 86400000;
+  assert.match(app.viewConfStrip(), /갱신되지 않았습니다/, "이틀 넘게 그대로면 알린다");
   /* 데이터가 없으면 아무것도 안 그린다 */
   state.confs = null; state.confHide = false; state.confPanel = false;
   assert.equal(app.viewConfStrip(), "");

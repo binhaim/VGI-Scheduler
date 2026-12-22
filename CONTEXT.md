@@ -213,13 +213,13 @@ events/{evid}        { title, type, start(ms), end(ms), participants:{mid:true},
     `viewPuzzleGrid`(퍼즐 보드) 세 벌이 공존한다. 다음에 정리할 것.
 
 ### 주요 AI 학회 마감 (2026-12-22)
-- `calendar/conferences.js`가 배포 때 ccfddl/ccf-deadlines YAML(`conference/AI/*.yml`, MICCAI는 `MX/miccai.yml`)을 받아 `_site/conferences.json`·`conferences.ics`를 만든다. **DB를 쓰지 않는다.**
+- `calendar/conferences.js`가 배포 때 ccfddl/ccf-deadlines YAML(`conference/AI/*.yml`, MICCAI는 `MX/miccai.yml`, SIGGRAPH·SIGGRAPH Asia는 `CG/sig.yml`·`CG/siga.yml`)을 받아 `_site/conferences.json`·`conferences.ics`를 만든다. **DB를 쓰지 않는다.**
   마감 시각은 공지 시간대(AoE·UTC±N·PT — PT는 서머타임 포함)로 UTC ms(`at`)로 바꿔 둔다. 학회 기간은 `date` 글자("June 22-24, 2027")를 파싱.
   ARR은 독립 파일이 없어 ACL·EMNLP·NAACL·EACL 회차에서 comment에 ARR이 있고 commitment가 아닌 `deadline`을 모아 같은 시각은 하나로.
   180일 넘게 지난 회차는 뺀다. 학회 하나라도 받지 못하면 그 학회만 `--previous`(직전 배포본)에서 가져오고 `stale`에 적는다. 단계 전체가 실패하면 워크플로가 직전 파일을 복사.
 - 앱: `start()`의 `loadConferences()`가 `SITE_BASE+'conferences.json'`(로컬이면 Pages 주소로 재시도)을 읽어 `state.confs`. 실패하면 조용히 아무것도 안 그린다.
   `confByDate`가 날짜별 마감·학회 기간 → 주간 종일 줄·월간 칸(`confChip`, 링크라서 칸의 caladd 클릭은 건너뛴다), `viewConfStrip`이 시간표 위 '다가오는 학회 마감'(75일 안 6개)과 학회 고르기 패널.
-  고른 학회는 localStorage `vgi.confs`(없으면 json의 `keys[].on` 기본), 모두 숨김은 `vgi.confHide`. 구독 링크는 `conferences.ics`(기본 학회만).
+  고른 학회는 localStorage `vgi.confs`(없으면 json의 `keys[].on` 기본) + 고를 때 있던 key 목록 `vgi.confsKnown` — 나중에 추가된 기본 학회는 고른 사람에게도 켜져 보인다. 모두 숨김은 `vgi.confHide`. 구독 링크는 `conferences.ics`(기본 학회만).
 - 학회 목록을 바꾸려면 `CONFERENCES`(conferences.js)만 고치면 된다 — `on:true`가 기본으로 보이는 학회.
 
 ## 4. 코드 구조 (단일 index.html, vanilla JS)

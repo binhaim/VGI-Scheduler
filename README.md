@@ -57,7 +57,7 @@ npm run generate:feeds -- --output ./_feeds   # 실제 DB로 직접 생성해보
 
 ## 주요 AI 학회 마감 (자동)
 
-ARR·ICML·IJCAI·CVPR·NeurIPS·AAAI·ECCV·ICCV·ICLR·MICCAI(+ ACL·EMNLP·NAACL·WACV 등 선택)의 마감(초록·논문·리버탈·결과)과 학회 기간이
+ARR·ICML·IJCAI·CVPR·NeurIPS·AAAI·ECCV·ICCV·ICLR·MICCAI·SIGGRAPH·SIGGRAPH Asia(+ ACL·EMNLP·NAACL·WACV 등 선택)의 마감(초록·논문·리버탈·결과)과 학회 기간이
 시간표(종일 줄·월간 칸)와 위쪽 **다가오는 학회 마감** 줄에 한국 시간으로 뜹니다.
 
 - 생성기: [`calendar/conferences.js`](calendar/conferences.js) — [ccfddl/ccf-deadlines](https://github.com/ccfddl/ccf-deadlines)의 YAML을 받아

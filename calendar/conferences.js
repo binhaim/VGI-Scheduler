@@ -24,6 +24,8 @@ export const CONFERENCES = [
   { key: "iccv", name: "ICCV", path: "AI/iccv", on: true },
   { key: "iclr", name: "ICLR", path: "AI/iclr", on: true },
   { key: "miccai", name: "MICCAI", path: "MX/miccai", on: true },
+  { key: "siggraph", name: "SIGGRAPH", path: "CG/sig", on: true },
+  { key: "siggraph_asia", name: "SIGGRAPH Asia", path: "CG/siga", on: true },
   { key: "acl", name: "ACL", path: "AI/acl" },
   { key: "emnlp", name: "EMNLP", path: "AI/emnlp" },
   { key: "naacl", name: "NAACL", path: "AI/naacl" },

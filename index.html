@@ -1635,7 +1635,7 @@ let state={
   rgMt:'', rgSem:'', rgPick:null, rgSemDraft:null,
   rgRosterOpen:false,  // '명단 편집' 접힘 — 다시 그려도 열린 채로 (토글할 때마다 화면 전체를 다시 그린다)
   // 주요 AI 학회 — conferences.json(배포 때 자동 생성). 고른 학회·숨김은 이 브라우저에 (vgi.confs / vgi.confHide)
-  confs:null, confSel:null, confHide:false, confPanel:false,
+  confs:null, confSel:null, confKnown:null, confHide:false, confPanel:false,
   // Calendar 탭
   calMode:'week',
   calHideOff:false,  // 취소된 회차 숨기기 (설정은 localStorage vgi.calHideOff)                         // 'week'(기본) | 'month' — start()에서 저장값 복원
@@ -3295,12 +3295,15 @@ async function loadConferences(){
 /* 지금 보이는 학회 key — 고른 적 없으면 기본(on) 목록 */
 function confShown(){
   const keys=state.confs?.keys||[];
-  if(Array.isArray(state.confSel)) return new Set(state.confSel.filter(k=>keys.some(x=>x.key===k)));
+  /* 고른 적 있으면 그 목록 + 그 뒤에 새로 생긴 기본 학회(고를 때 몰랐던 것)는 켜서 보여 준다 */
+  if(Array.isArray(state.confSel)) return new Set([...state.confSel.filter(k=>keys.some(x=>x.key===k)),
+    ...keys.filter(k=>k.on&&Array.isArray(state.confKnown)&&!state.confKnown.includes(k.key)).map(k=>k.key)]);
   return new Set(keys.filter(k=>k.on).map(k=>k.key));
 }
 function confToggle(key){
   const on=confShown(); on.has(key)?on.delete(key):on.add(key);
   state.confSel=[...on]; lsSet('vgi.confs',JSON.stringify(state.confSel));
+  state.confKnown=(state.confs?.keys||[]).map(k=>k.key); lsSet('vgi.confsKnown',JSON.stringify(state.confKnown));
 }
 /* 날짜(한국 시간 기준 그 날) → 그 날의 마감·학회 기간 */
 function confByDate(from,to){
@@ -3341,15 +3344,18 @@ function viewConfStrip(){
   const keys=state.confs.keys||[];
   const upd=state.confs.generated?new Date(state.confs.generated):null;
   const icsUrl=CONF_BASE+'conferences.ics';
+  /* 2시간마다 받아 오는데 이틀 넘게 그대로면 — 배포 스케줄이 멈춘 것 (저장소에 60일 넘게 push가 없으면 GitHub이 cron을 끈다) */
+  const stale=upd&&Date.now()-upd.getTime()>2*86400000;
   const panel=state.confPanel?`<div class="cf-panel">
       <div class="cf-panel-h"><b>시간표에 띄울 학회</b> <span class="sub">— 이 브라우저에만 저장됩니다</span>
         <button class="btn ghost sm" data-act="confhide">${state.confHide?'학회 일정 보이기':'학회 일정 모두 숨기기'}</button></div>
       <div class="rg-tog">${keys.map(k=>`<button type="button" class="grp-tog ${on.has(k.key)?'on':''}" data-act="conftog" data-key="${esc(k.key)}" title="${esc(k.full||k.name)}">${esc(k.name)}</button>`).join('')}</div>
       <div class="sub" style="margin-top:8px">마감 시각은 <b>한국 시간</b>으로 바꿔 보여 줍니다(AoE 23:59 = 다음 날 20:59). 출처 <a href="https://github.com/ccfddl/ccf-deadlines" target="_blank" rel="noopener">ccfddl</a>${upd?` · ${upd.getMonth()+1}/${upd.getDate()} ${hm(upd.getTime())} 갱신`:''} — 2시간마다 자동으로 받아옵니다. 공식 사이트에서 한 번 더 확인하세요.</div>
       <div class="calendar-sub-url" style="margin-top:8px"><input type="text" readonly value="${esc(icsUrl)}" aria-label="학회 마감 구독 URL">
-        <div class="calendar-sub-actions"><button class="btn sm" data-act="subcopy" data-url="${esc(icsUrl)}" title="구글·애플 캘린더에 'URL로 구독'하면 기본 학회(ARR·ICML·IJCAI·CVPR·NeurIPS·AAAI·ECCV·ICCV·ICLR·MICCAI) 마감이 들어갑니다">구독 링크 복사</button></div></div>
+        <div class="calendar-sub-actions"><button class="btn sm" data-act="subcopy" data-url="${esc(icsUrl)}" title="구글·애플 캘린더에 'URL로 구독'하면 기본 학회(ARR·ICML·IJCAI·CVPR·NeurIPS·AAAI·ECCV·ICCV·ICLR·MICCAI·SIGGRAPH·SIGGRAPH Asia) 마감이 들어갑니다">구독 링크 복사</button></div></div>
     </div>`:'';
-  return `<div class="cf-strip"><span class="cf-strip-l">다가오는 학회 마감</span>
+  const staleNote=stale?`<div class="note warn" style="margin:0 0 10px">학회 마감 정보가 ${upd.getMonth()+1}/${upd.getDate()} 이후 갱신되지 않았습니다 — GitHub 저장소의 <b>Actions → Deploy site</b>가 꺼져 있으면 다시 켜 주세요.</div>`:'';
+  return `${staleNote}<div class="cf-strip"><span class="cf-strip-l">다가오는 학회 마감</span>
       ${state.confHide?'<span class="sub">숨김</span>':chips||'<span class="sub">75일 안에 마감이 없습니다</span>'}
       <button class="btn ghost sm cf-strip-btn${state.confPanel?' on':''}" data-act="confpanel" title="어떤 학회를 띄울지 고르기 · 구독 링크">학회 ${on.size}개 ▾</button></div>${panel}`;
 }
@@ -4424,7 +4430,7 @@ function viewHelp(){
         <div class="tut-section"><h3><span class="tut-num">7</span>내보내기·구독</h3>
           <p>시간표를 <b>PNG</b>나 <b>.ics</b>로 저장하거나, <b>개인 구독</b> 링크를 Google/Apple 캘린더에 등록하면 내 회차와 예외가 자동으로 들어옵니다. 멤버·학기·칸 단위는 <b>설정</b> 탭에서 관리합니다.</p></div>
         <div class="tut-section"><h3><span class="tut-num">8</span>주요 AI 학회 마감</h3>
-          <p>ARR·ICML·IJCAI·CVPR·NeurIPS·AAAI·ECCV·ICCV·ICLR·MICCAI의 <b>마감(초록·논문·리버탈·결과)</b>과 <b>학회 기간</b>이 시간표에 자동으로 뜹니다. 공개 마감 데이터(ccfddl)를 2시간마다 받아오고, 시각은 <b>한국 시간</b>으로 바꿔 보여 줍니다.
+          <p>ARR·ICML·IJCAI·CVPR·NeurIPS·AAAI·ECCV·ICCV·ICLR·MICCAI·SIGGRAPH·SIGGRAPH Asia의 <b>마감(초록·논문·리버탈·결과)</b>과 <b>학회 기간</b>이 시간표에 자동으로 뜹니다. 공개 마감 데이터(ccfddl)를 2시간마다 받아오고, 시각은 <b>한국 시간</b>으로 바꿔 보여 줍니다.
           시간표 위 <b>다가오는 학회 마감</b> 줄의 <b>학회 ▾</b>에서 띄울 학회를 고르거나(ACL·EMNLP·WACV 등 추가 가능) 숨길 수 있고, 마감만 따로 캘린더에 <b>구독</b>할 수도 있어요. 이름을 누르면 학회 사이트가 열립니다.</p></div>
       </div>
     </div>
@@ -5362,7 +5368,8 @@ async function start(){
   state.calWeekend=lsGet('vgi.calWeekend')==='1';
   state.calHideOff=lsGet('vgi.calHideOff')==='1';
   state.confHide=lsGet('vgi.confHide')==='1';
-  try{ const cs=JSON.parse(lsGet('vgi.confs')||'null'); if(Array.isArray(cs)) state.confSel=cs; }catch(e){}
+  try{ const cs=JSON.parse(lsGet('vgi.confs')||'null'); if(Array.isArray(cs)) state.confSel=cs;
+    const ck=JSON.parse(lsGet('vgi.confsKnown')||'null'); state.confKnown=Array.isArray(ck)?ck:(state.confSel||[]); }catch(e){}
   bindEvents();
   const h=location.hash.slice(1);
   if(NAV.some(([k])=>k===h)) state.tab=h;
