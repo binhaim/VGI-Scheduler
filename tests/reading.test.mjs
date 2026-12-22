@@ -185,6 +185,12 @@ test("쉬는 동안 뒤 주를 바꿨으면 다시 진행할 때 바뀐 순서�
   assert.deepEqual(weeks().slice(3).map((w) => w.seats), before.slice(3));
 });
 
+test("처음 한 일을 되돌리면 빈 발표 순서도 남기지 않는다", () => {
+  reset(); delete state.rotations.rg1;
+  app.rgUpdate("rg1", { perWeek: 1 }); assert.ok(state.rotations.rg1.ts);
+  app.rgUpdate("rg1", { perWeek: null }); assert.deepEqual({ ...state.rotations.rg1 }, {}, "ts도 남지 않는다");
+});
+
 test("쉼·다시 진행은 되돌리기 한 번으로 발표자·회차가 함께 돌아온다", () => {
   reset();
   app.rgFill("rg1", "semN");
@@ -536,6 +542,9 @@ test("발표자만 남고 회차가 없는 주는 줄을 남겨 보여 주되 �
   const html = app.viewReading();
   assert.match(textOf(weekOfMap(html, w.wk)), /회차 없음/);
   assert.doesNotMatch(textOf(html), /빈 자리 채우기 \d/, "채울 수 없는 자리는 세지 않는다");
+  const open = weeks().filter((x) => !x.off && !x.brk && !x.lost), n = open.filter((x) => x.all.includes("m1")).length;
+  assert.match(textOf(html), new RegExp(`자리 ${open.length * 2}/${open.length * 2}(?!\\d)`), "회차가 없는 주는 자리로 세지 않는다");
+  assert.equal(app.rgCounts(weeks()).m1, n, "발표 횟수에서도 빠진다"); assert.ok(n > 0, "그래서 열리는 주에 차례가 돌아온다");
   /* 열리지 않는 날을 내 발표라고 하지 않는다 */
   state.me = "m1"; const day = app.rgText("rg1", "semN").split("\n").find((l) => l.includes("회차 없음"));
   assert.match(day, /^4주 .*— 회차 없음/);
