@@ -1363,13 +1363,25 @@ function applySingle(s,e){
   else moveOccurrence(sg.evid,s,e);
   endSingle(); render();
 }
+/* 회차의 시각은 묶음으로 쓴다 — 지금 시각(start·end)과, 어느 주의 어느 자리 것인가(home·seriesDate). 바뀐 칸만 쓰면
+   두 조정자가 거의 같이 바꿨을 때 한 사람의 시작에 다른 사람의 끝이, 한 사람의 시각에 다른 사람의 주가 붙는다.
+   매주 자리에 있는 회차는 두 묶음이 같은 것이라 다 쓰고, 따로 옮긴 회차(moved)는 바뀐 묶음만 쓴다 — 한 사람은 그 회차를, 다른 사람은 매주 자리를 옮겼어도 둘 다 남게.
+   v는 바꿀 칸, nv는 바꾼 뒤의 회차 */
+const OCC_AT=['start','end'], OCC_OF=['home','seriesDate'], OCC_T=[...OCC_AT,...OCC_OF,'moved'];
+function occKeys(v,nv){
+  const has=l=>l.some(k=>k in v); if(!has(OCC_T)) return v;
+  if(nv.moved&&nv.home&&Number(nv.start)===Number(nv.home.start)&&Number(nv.end)===Number(nv.home.end)) delete nv.moved;      // 제자리로 왔다
+  if((nv.seriesId||nv.meetingId)&&(!nv.moved||nv.home)) nv.seriesDate=fmtDate(new Date(Number((nv.moved?nv.home:nv).start)));
+  if(!nv.moved) delete nv.home;
+  return {...v,...Object.fromEntries(OCC_T.filter(k=>!nv.moved||k==='moved'||has(OCC_AT.includes(k)?OCC_AT:OCC_OF)).map(k=>[k,nv[k]??null]))};
+}
 /* 일정 여러 개를 한 번에 — 화면에 먼저 반영하고, 서버에는 한 묶음으로 보낸다 */
 function evBatch(){
   const upd={};
   return {
     set(id,v){
       const nv={...state.events[id]}; for(const k in v){ if(v[k]==null) delete nv[k]; else nv[k]=v[k]; }
-      state.events[id]=nv;
+      state.events[id]=nv; v=occKeys(v,nv);
       if(upd[id]) upd[id]=nv; else for(const k in v) upd[`${id}/${k}`]=v[k]??null;      // 같은 묶음에 부모와 자식 경로를 같이 넣을 수 없다
     },
     add(id,obj){ state.events[id]=obj; upd[id]=obj; },
@@ -1408,19 +1420,23 @@ function retimeSeries(mtid,s,e,evid){
   const inWk=o=>dayMs(occWk(o.ev))===ws, here=evs.filter(o=>inWk(o)&&o.st>=now&&!o.ev.extra);
   /* 끌던 회차가 이 주 것일 때만 그것을 옮긴다. 다른 주에서 끌어왔거나 한 번 더 잡은 회차를 끌었으면 이 주의 원래 회차를 옮겨야 한 주에 둘이 되거나 빠지는 주가 없다 (격주를 쉬는 주로 넘긴 경우만 끌어온다) */
   const src=evs.find(o=>o.id===evid);
-  let head=(src&&inWk(src)&&!(src.ev.extra&&here.length)?src:null)||here.find(o=>isLive(o.ev))||here[0]||(rk?(step===2&&src&&src.st<ws&&!src.ev.extra?src:null):src||evs.find(o=>o.st>=now&&!o.ev.extra));
+  let head=(src&&inWk(src)&&!(src.ev.extra&&here.length)?src:null)||here.find(o=>isLive(o.ev))||here[0]||(rk?(step===2&&src&&(src.st<ws||dayMs(occWk(src.ev))<ws)&&!src.ev.extra?src:null):src||evs.find(o=>o.st>=now&&!o.ev.extra));
   const lens=new Set([(Number(mt.durationMin)||60)*60000,head?Number(head.ev.end)-head.st:0]);      // 이 길이인 회차만 새 길이로 — 따로 줄이거나 늘린 회차는 그대로
   if(head) T.set(head.id,{start:s,end:e,seriesDate:fmtDate(new Date(s)),moved:null,home:null,status:null,...(head.ev.extra&&!evs.some(o=>!o.ev.extra&&inWk(o))?{extra:null}:{})});      // 그 주에 정규 회차가 없으면 더한 회차가 정규 회차가 된다
   else T.add(genId('ev'),occEvent(mt,mtid,s,e));
-  let n=1, kept=0, odd=0, hole=0; const at={}, reg=evs.filter(o=>!o.ev.extra).map(o=>dayMs(occWk(o.ev))), taken=new Set(evs.filter(o=>o!==head&&o.ev.moved&&!o.ev.extra).map(o=>dayMs(occWk(o.ev))));      // at: 정규 회차가 간 주, taken: 따로 옮겨 둔 회차가 있는 주
+  let n=1, kept=0, odd=0, hole=0; const at={}, reg=evs.filter(o=>!o.ev.extra).map(o=>dayMs(occWk(o.ev))), kOf=o=>Math.round((dayMs(occWk(o.ev))-ws)/W), turn=new Map();      // at: 정규 회차가 간 주, turn: 따로 옮겨 둔 회차가 맡는 주(ws에서 몇 주 뒤)
+  /* 격주의 홀짝이 바뀌면 따로 옮겨 둔 회차의 차례도 다른 회차처럼 한 주 미룬다 — 두면 쉬는 주의 회차가 된다. 그 주에 다른 회차가 있으면 맡는 주가 없다 */
+  const off=o=>step===2&&o.st>=now&&kOf(o)>0&&kOf(o)%2, away=evs.filter(o=>o!==head&&o.ev.moved&&!o.ev.extra), own=new Set(evs.filter(o=>!o.ev.extra).map(kOf));
+  away.forEach(o=>{ const k=kOf(o); if(!off(o)) turn.set(o,k); else if(!own.has(k+1)) turn.set(o,k+1); });
+  const taken=new Set([...turn.values()].map(k=>ws+k*W));
   if(rk){
     const until=!isOpenRecur(mt)&&mt.recurrence.until?dayMs(mt.recurrence.until)+DAY-1:Infinity;
     evs.forEach(o=>{
       if(o===head||o.st<now||o.ev.extra||(o.ev.moved&&dayMs(occWk(o.ev))>ws?false:o.st<ws+W)) return;      // 옮겨 둔 회차는 지금 있는 주가 아니라 속한 주로 — 앞으로 당겨 둔 것도 돌아갈 자리가 바뀐다
       const len=Number(o.ev.end)-o.st, nl=lens.has(len)?dur:len;
       if(o.ev.moved){                                                                         // 따로 옮겨 둔 회차 — 그 자리에 두고, 돌아갈 '원래 자리'만 새 매주 자리로
-        const k=Math.round((dayMs(occWk(o.ev))-ws)/W), h=s+k*W, own=k>0&&h<=until&&!(step===2&&k%2), back=own&&o.st===h&&nl===dur; if(back) n++; else kept++;
-        T.set(o.id,{...(nl!==len?{end:o.st+nl}:{}),...(own?{seriesDate:fmtDate(new Date(h)),home:back?null:{start:h,end:h+dur}}:{}),...(back?{moved:null}:{})}); return;
+        const k=turn.get(o), h=s+k*W, on=k>0&&h<=until; if(on&&o.st===h&&nl===dur) n++; else kept++;      // 새 자리와 같으면 더는 옮긴 회차가 아니다(occKeys)
+        T.set(o.id,{...(nl!==len?{end:o.st+nl}:{}),...(on?{home:{start:h,end:h+dur}}:k<=0?{}:{home:null})}); return;      // 종료일 뒤로 밀렸으면 돌아갈 자리가 없다
       }
       let k=Math.round((wkOf(o.st)-ws)/W);
       if(step===2&&k%2){                                                                      // 격주인데 시작 주의 홀짝이 바뀌었다 — 한 주 미룬다
@@ -1447,8 +1463,9 @@ function putMeeting(mtid,v){ state.meetings[mtid]={...state.meetings[mtid],...v}
 const weekFrom=wk=>{ const td=mondayOf(fmtDate(new Date())); return wk===td?'이번 주부터':wk===addDays(td,7)?'다음 주부터':`${mdLabel(wk)} 주부터`; };      // 보드에서 고르는 시작 주
 const fromWeek=ms=>{ const m=mondayOf(fmtDate(new Date(ms))); return m===mondayOf(fmtDate(new Date()))?'이번 주부터':`${mdLabel(m)} 주부터`; };
 const slotLabel=(s,e)=>`${WD[new Date(s).getDay()]} ${hm(s)}~${hm(e)}`;
-/* 이미 한 회차를 끌어 매주 자리를 바꾸면 — 그 기록은 두고, 보드에 놓을 때처럼 다음 회차부터 바뀐다. 얼마나(ms) 뒤인지 */
-const pastShift=(mtid,evid,s)=>Number(state.events[evid]?.start)<Date.now()?pzSkip([[mtid,s]])*7*DAY:0;
+/* 끌어다 놓은 때보다 얼마나(ms) 뒤부터 매주 자리가 바뀌나 — 이미 한 회차를 끌었거나 다른 주의 회차를 벌써 연 주로 끌어왔으면, 그 기록은 두고 보드에 놓을 때처럼 다음 회차부터.
+   안 그러면 한 주에 두 번 열린다. 그 주 회차가 아직 남았으면 그것을 옮기면 되므로 0 */
+const pastShift=(mtid,evid,s)=>{ const ev=state.events[evid]; return ev&&(Number(ev.start)<Date.now()||occWk(ev)!==mondayOf(fmtDate(new Date(s))))?pzSkip([[mtid,s]],evid)*7*DAY:0; };
 function moveSeriesFrom(mtid,evid,s,e){
   const mt=state.meetings[mtid]; if(!mt||!state.events[evid]){ toast('그 사이 지워진 회차입니다'); return; }
   const d=pastShift(mtid,evid,s); s+=d; e+=d; if(Number(state.events[evid].start)<Date.now()) evid=null;
@@ -2200,7 +2217,7 @@ function seriesPlan(mtid,obj){
   /* 지금 가장 흔한 길이인 회차만 — 그 주만 길이를 달리한 회차는 그대로 둔다 */
   if(dur!==(Number(mt.durationMin)||60)*60000&&fut.length){
     const c={}; fut.forEach(id=>c[len(id)]=(c[len(id)]||0)+1); const was=Number(Object.keys(c).sort((a,b)=>c[b]-c[a])[0]);
-    if(was!==dur) out.len=fut.filter(id=>len(id)===was);
+    if(was!==dur){ out.was=was; out.len=fut.filter(id=>len(id)===was); }
   }
   const k0=recurKey(mt), k1=recurKey(nmt), p=rgPattern(mtid), u0=untilOf(mt), u1=untilOf(nmt);
   if(k0!==k1&&p){                                             // 매주 ↔ 격주 ↔ 한 번 — 가장 가까운 회차를 기준으로 다시 센다
@@ -2274,24 +2291,25 @@ function pzHeld(id,wk){
   return held;
 }
 /* 그 주 회차를 쉬거나 따로 옮겨 뒀나 — 앱이 미루다 닿은 주가 이러면 한 번 더 민다. 고르지도 않은 주의 취소가 풀리거나 옮긴 자리가 덮이지 않게 */
-function pzRest(id,wk){
+function pzRest(id,wk,x){
   if(!recurKey(state.meetings[id])) return false;
-  const l=occurrencesOf(id).map(k=>state.events[k]).filter(ev=>!ev.extra&&occWk(ev)===wk);
-  return !!l.length&&l.every(ev=>!isLive(ev)||ev.moved);
+  const l=occurrencesOf(id).filter(k=>{const ev=state.events[k]; return !ev.extra&&occWk(ev)===wk;});
+  return !!l.length&&l.every(k=>!isLive(state.events[k])||(state.events[k].moved&&k!==x));
 }
 /* 격주 미팅의 남은 다음 정규 회차가 wk부터 몇 주 뒤인가 — 없으면 null */
-function pzNext(id,wk){
+function pzNext(id,wk,x){
   if(recurKey(state.meetings[id])!=='w2') return null;
-  const ev=occurrencesOf(id).map(k=>state.events[k]).find(ev=>Number(ev.start)>=Date.now()&&isLive(ev)&&!ev.extra&&!ev.moved&&occWk(ev)>=wk);
-  return ev?Math.round((dayMs(occWk(ev))-dayMs(wk))/(7*DAY)):null;
+  const k=occurrencesOf(id).find(k=>{const ev=state.events[k]; return Number(ev.start)>=Date.now()&&isLive(ev)&&!ev.extra&&(!ev.moved||k===x)&&occWk(ev)>=wk;});
+  return k?Math.round((dayMs(occWk(state.events[k]))-dayMs(wk))/(7*DAY)):null;
 }
 /* [[미팅,시각],…]을 놓으면 몇 주 뒤부터 열 수 있나 — 지난 시각과 그 주 회차를 이미 한 주는 건너뛴다.
-   격주는 남아 있는 다음 회차의 주부터, 그것이 없으면 두 주씩. 그냥 두 주씩만 세면 남은 회차가 옛 자리에 남는다 */
-function pzSkip(l){
+   격주는 남아 있는 다음 회차의 주부터, 그것이 없으면 두 주씩. 그냥 두 주씩만 세면 남은 회차가 옛 자리에 남는다.
+   x — 시간표에서 끈 회차. 그 회차를 끌어 매주로 정한 것이니, 따로 옮겨 둔 것이라도 그 주를 건너뛰지 않는다 */
+function pzSkip(l,x){
   const step=l.some(([id])=>recurKey(state.meetings[id])==='w2')?2:1, wk=(s,k)=>addDays(mondayOf(fmtDate(new Date(s))),7*k);
-  const no=k=>l.some(([id,s])=>s+k*7*DAY<Date.now()||pzHeld(id,wk(s,k))||(k>0&&pzRest(id,wk(s,k))));
+  const no=k=>l.some(([id,s])=>s+k*7*DAY<Date.now()||pzHeld(id,wk(s,k))||(k>0&&pzRest(id,wk(s,k),x)));
   if(!no(0)) return 0;
-  let k=step===2?Math.max(0,...l.map(([id,s])=>pzNext(id,wk(s,0))??0)):0; while(no(k)) k+=step;
+  let k=step===2?Math.max(0,...l.map(([id,s])=>pzNext(id,wk(s,0),x)??0)):0; while(no(k)) k+=step;
   return k;
 }
 /* 앞 주부터로 놓아 둔 미팅을 뒤 주에서 다시 놓나 — 그러면 시작 주는 그대로 두고 요일·시각만 바꾼다. 격주는 두 주의 배수만큼 떨어진 주에서만 */
@@ -2302,8 +2320,7 @@ function pzKeeps(id,s){
 /* 여기에 놓으면 종료일 뒤가 되나 — 다음 주부터로 밀리는 것까지 보고 종료일을 돌려준다. 시간표에서 회차 하나만 옮길 때는 종료일 뒤라도 된다 */
 function pzEnds(id,s){
   const mt=pzOf(id), sg=state.batch?.single; if(!mt||(sg&&sg.scope!=='series')||!untilOf(mt)) return '';
-  const late=sg?Number(state.events[sg.evid]?.start)<Date.now():!pzKeeps(id,s);
-  return pastEnd(mt,s)||(late?pastEnd(mt,s+pzSkip([[id,s]])*7*DAY):'');
+  return pastEnd(mt,s)||pastEnd(mt,s+(sg?pastShift(id,sg.evid,s):pzKeeps(id,s)?0:pzSkip([[id,s]])*7*DAY));
 }
 /* 여러 블록을 한꺼번에 (맞바꾸기) — 하나라도 미뤄야 하면 모두 같은 주부터. 보드는 실제로 시작하는 주로 간다 */
 function pzDropMany(l,quiet){
@@ -2347,7 +2364,8 @@ function syncSeries(mtid,obj,plan,was){
     const ev=state.events[evid], s=Number(ev.start); if(s<now) return;
     if(cut.has(evid)){ T.del(evid); return; }
     const v=was?mtChange(ev,was,obj):{title:obj.title,type:obj.type,participants:obj.participants,leads:obj.leads||{},leadId:null,projectId:obj.projectId,location:obj.location};
-    if(len.has(evid)){ v.end=s+plan.dur; if(ev.home) v.home={start:Number(ev.home.start),end:Number(ev.home.start)+plan.dur}; }
+    const h=ev.home&&Number(ev.home.start); if(len.has(evid)) v.end=s+plan.dur;
+    if(h&&plan?.was&&(len.has(evid)||Number(ev.home.end)-h===plan.was)) v.home={start:h,end:h+plan.dur};      // 이 회차만 길이를 달리했어도 돌아갈 자리는 새 길이로
     if(home.has(evid)){ const h=home.get(evid), on=h==null||(h===s&&(v.end||Number(ev.end))-s===plan.dur); Object.assign(v,{seriesDate:fmtDate(new Date(h??s)),moved:on?null:true,home:on?null:{start:h,end:h+plan.dur}}); }
     if(!Object.keys(v).length) return;
     T.set(evid,v); n++;
@@ -2529,11 +2547,26 @@ function undoDiff(was,aft,cur){
   [['start','end'],['confirmedStart','confirmedEnd']].forEach(([s,e])=>{
     if(!was?.[s]||!aft?.[s]||!cur?.[s]) return;
     const S=o=>Number(o[s]), L=o=>Number(o[e])-S(o), at=S(cur)===S(aft)?S(was):S(cur), len=L(cur)===L(aft)?L(was):L(cur);
-    D(s,e); if(at!==S(cur)) d[s]=at; if(at+len!==Number(cur[e])) d[e]=at+len;
-    if(at!==S(was)) D('seriesDate'); if(at!==S(was)||len!==L(was)) D('moved','home'); });      // 제자리로 다 돌아온 게 아니면 moved는 그대로
+    D(s,e); if(at!==S(cur)) d[s]=at; if(at+len!==Number(cur[e])) d[e]=at+len; });
+  const ch=(a,b)=>OCC_T.some(k=>!same(a?.[k],b?.[k]));
+  if((cur?.seriesId||cur?.meetingId)&&was?.start&&aft?.start&&ch(was,aft)&&ch(cur,aft)){ D(...OCC_T); Object.assign(d,occUndo(was,aft,cur)); }      // 둘 다 시각을 바꾼 회차
   /* 날짜 묶음(학기 기간, 빠지는 날) — 하나라도 남이 또 바꿨으면 묶음째 그대로 둔다 */
   const days=['allDay','startDate','endDate',...('allDay' in {...was,...aft}?['start','end']:[])];
   if(days.some(k=>k in d)&&days.some(k=>!same(cur?.[k],aft?.[k]))) D(...days);
+  return d;
+}
+/* 내가 시각을 바꾼 뒤 다른 조정자도 바꾼 회차를 되돌린다 — 매주 자리와 지금 시각을 따로 본다.
+   내가 매주 자리를 바꾼 뒤 누가 이 회차만 옮겼으면 그 시각은 두고 속한 자리만 옛것으로, 내가 이 회차만 옮긴 뒤 누가 매주 자리를 바꿨으면 그 새 자리로.
+   한쪽만 돌리면 회차가 엉뚱한 주의 것이 되어 어느 주는 비고 어느 주는 둘이 된다 */
+function occUndo(was,aft,cur){
+  if(aft.moved&&aft.home&&cur.moved&&!cur.home) return {};                   // 그 사이 매주 자리가 바뀌어 돌아갈 곳이 없어졌다
+  const at=o=>({start:Number(o.start),end:Number(o.end)}), len=o=>o.end-o.start, kept=cur.seriesDate===aft.seriesDate;
+  /* c가 b와 같은 쪽(시작, 길이)만 a로. 자리를 모르는 회차(home을 적기 전에 옮긴 것)는 시작만 본다 */
+  const mix=(a,b,c)=>{ if(!a||!b||!c) return a!==c&&c?.start===b?.start?a:c; const s=c.start===b.start?a.start:c.start; return {start:s,end:s+len(len(c)===len(b)?a:c)}; };
+  const slot=mix(homeOf(was),homeOf(aft),homeOf(cur)||(kept?homeOf(aft):null)), now=at(cur), mine=at(aft);
+  const t=cur.moved||(!aft.moved&&now.start===mine.start)?mix(was.moved||!slot?at(was):slot,mine,now):slot||now, moved=!slot||!same(t,slot);
+  const v={...t,moved:moved||null,home:moved?slot:null,seriesDate:slot?fmtDate(new Date(slot.start)):(kept?was:cur).seriesDate}, d={};
+  for(const k in v) if(!same(v[k],k in now?now[k]:cur[k])) d[k]=v[k]??null;
   return d;
 }
 /* 참여자·담당 — 넣고 뺀 사람만 지금 값에 반영한다 */
@@ -2549,6 +2582,8 @@ function mergeDraft(next,base,cur){
 function mtChange(ev,from,to){
   const v={}; ['title','type','projectId','location','participants','leads'].forEach(k=>{ if(!same(to[k]||null,from[k]||null)) v[k]=k==='participants'?mergeSet(ev[k],from[k],to[k]):k==='leads'?mergeSet(leadMap(ev),from[k],to[k]):to[k]??null; }); return v;
 }
+/* 길이까지 */
+const mtFollow=(ev,from,to)=>{ const s=Number(ev.start), [a,b]=[from,to].map(o=>Number(o.durationMin)||60); return {...mtChange(ev,from,to),...(a!==b&&Number(ev.end)-s===a*60000?{end:s+b*60000}:{})}; };
 const leadMap=o=>o?.leads?{...o.leads}:o?.leadId?{[o.leadId]:true}:{};
 /* 한 미팅의 회차와 정보를 떠 둔다 */
 function snapSeries(mtid){
@@ -2568,17 +2603,18 @@ function restoreSeries(mtid,snap,aft){
   const T=evBatch(); let hit=0;
   new Set([...Object.keys(snap.evs),...(aft?Object.keys(aft.evs):occurrencesOf(mtid))]).forEach(id=>{
     const was=snap.evs[id], now=aft?.evs[id], cur=state.events[id];
-    if(!was){ if(cur){ T.del(id); hit++; } }                                 // 그 작업으로 생긴 회차
+    if(!was){ if(cur&&(!now||cur.moved||Number(cur.start)===Number(now.start))){ T.del(id); hit++; } }      // 그 작업으로 생긴 회차. 그 뒤 다른 사람이 매주 자리를 또 바꿨으면 이제 그 자리의 회차다
     else if(!now){                                                            // 그 작업으로 지워진 회차 — 그 사이 미팅에 바뀐 것(이름, 길이)은 새 것으로
-      const l0=aft?.mt?.durationMin, l1=mt?.durationMin, s=Number(was.start);
-      T.add(id,{...clone(was),...(aft?.mt?mtChange(was,aft.mt,mt):{}),...(aft?.mt&&l0!==l1&&Number(was.end)-s===l0*60000?{end:s+l1*60000}:{})}); hit++;
+      T.add(id,{...clone(was),...(aft?.mt?mtFollow(was,aft.mt,mt):{})}); hit++;
     }
     else if(cur){ const d=undoDiff(was,now,cur); if(Object.keys(d).length){ T.set(id,d); hit++; } }
   });
-  T.send();
-  if(!aft?.mt){ state.meetings[mtid]=clone(snap.mt); FB.update(R('meetings'),{[mtid]:clone(snap.mt)}).catch(wErr); return; }
+  if(!aft?.mt){ T.send(); state.meetings[mtid]=clone(snap.mt); FB.update(R('meetings'),{[mtid]:clone(snap.mt)}).catch(wErr); return; }
   /* 회차를 바꾼 일인데 하나도 못 돌려놓았으면, 만들어 둔 날(filledUntil)만 돌아가는 것은 되돌린 것으로 치지 않는다 */
   const d=undoDiff(snap.mt,aft.mt,mt); if(!hit&&!same(snap.evs,aft.evs)&&same(recOf(snap.mt),recOf(aft.mt))) delete d.recurrence;
+  /* 그 뒤 새로 생겨 남는 회차에도 — 고친 이름과 사람으로 만들어졌다 */
+  occurrencesOf(mtid).forEach(id=>{ const ev=state.events[id]; if(!snap.evs[id]&&Number(ev.start)>=Date.now()) T.set(id,mtFollow(ev,mt,{...mt,...d})); });
+  T.send();
   if(Object.keys(d).length) putMeeting(mtid,d); else if(!hit&&!same(snap,aft)) return false;
 }
 /* 미팅 단위 되돌리기 — 고치기 전에 부르고, 고친 뒤 돌려받은 함수를 한 번 부르면 '되돌리는 함수'가 나온다. then에는 되돌린 미팅들을 준다 */
@@ -2605,27 +2641,28 @@ const twinOf=(evid,ev=state.events[evid],live)=>{ const m=ev?.seriesId||ev?.meet
   &&occurrencesOf(m).some(k=>{ const o=state.events[k]; return k!==evid&&!o.extra&&(!live||isLive(o))&&occWk(o)===occWk(ev); }); };
 function moveOccurrence(evid,s,e){
   const ev=state.events[evid]; if(!ev){ toast('그 사이 지워진 회차입니다'); return; }
-  const was=occTimeOf(evid), mtid=ev.seriesId||ev.meetingId, mt=state.meetings[mtid], rk=recurKey(mt), home=atHome(ev,s,e), had=twinOf(evid), from=rk?s+pastShift(mtid,evid,s):s;      // from: '매주'를 누르면 바뀌기 시작하는 때
-  putOccTime(evid,{start:s,end:e,moved:!!mt&&!home});
-  const now=occTimeOf(evid);
-  toast(`${ev.title}${rk?' 이 회차만':''} ${whenLabel(s,e)}로 옮겼습니다`,{undo:()=>{ const c=state.events[evid]; if(!c||!same(occTimeOf(evid),now)||(!had&&twinOf(evid,{...c,...was}))) return false; putOccTime(evid,was);render();},
-    ...(rk&&!home&&!pastEnd(mt,from)?{more:{instead:true,label:`${fromWeek(from)} ${RECUR_LABEL[rk]}`,fn:()=>{putOccTime(evid,was);moveSeriesFrom(mtid,evid,s,e);render();}}}:{})});
+  const was=clone(ev), mtid=ev.seriesId||ev.meetingId, mt=state.meetings[mtid], rk=recurKey(mt), home=atHome(ev,s,e), had=twinOf(evid), from=rk?s+pastShift(mtid,evid,s):s;      // from: '매주'를 누르면 바뀌기 시작하는 때
+  putOccAt(evid,s,e,!!mt&&!home); const back=occBackTo(evid,was,had);
+  toast(`${ev.title}${rk?' 이 회차만':''} ${whenLabel(s,e)}로 옮겼습니다`,{undo:()=>{ const d=back(); if(!d) return false; putOccTime(evid,d);render();},
+    ...(rk&&!home&&!pastEnd(mt,from)?{more:{instead:true,label:`${fromWeek(from)} ${RECUR_LABEL[rk]}`,fn:()=>{const d=back(); if(d) putOccTime(evid,d); moveSeriesFrom(mtid,evid,s,e);render();}}}:{})});
 }
 /* 원래 주가 아닌 다른 주로 옮겨 둔 회차인가 */
 const offWeek=ev=>!!ev.moved&&occWk(ev)!==mondayOf(fmtDate(new Date(Number(ev.start))));
 const occTimeOf=evid=>{const ev=state.events[evid]; return {start:Number(ev.start),end:Number(ev.end),moved:!!ev.moved};};
-/* 회차 하나의 시각을 그대로 쓴다. 첫 회차면 미팅에 적어 둔 확정 시각도 같이 — 다른 주로 잠깐 옮긴 것이면 시작하는 주가 바뀐 것이 아니므로 그대로 */
-function putOccTime(evid,v){
-  const ev=state.events[evid]; if(!ev) return;
-  const home=v.moved?homeOf(ev):null, nv={...ev,start:v.start,end:v.end}; if(v.moved) nv.moved=true; else delete nv.moved; if(home) nv.home=home; else delete nv.home;
-  state.events[evid]=nv;
-  FB.update(R('events/'+evid),{start:v.start,end:v.end,moved:v.moved?true:null,home}).catch(wErr);
-  const mtid=ev.seriesId||ev.meetingId;
-  if(mtid&&state.meetings[mtid]?.confirmedEventId===evid&&!offWeek(nv)){
-    state.meetings[mtid]={...state.meetings[mtid],confirmedStart:v.start,confirmedEnd:v.end};
-    FB.update(R('meetings/'+mtid),{confirmedStart:v.start,confirmedEnd:v.end}).catch(wErr);
-  }
+/* 회차 하나를 옮긴 것을 되돌릴 칸들을 돌려주는 함수 — 옮긴 바로 뒤에 부른다. 그 사이 지워졌거나 누가 또 옮겼거나, 돌아갈 주에 다른 회차가 생겼으면 null.
+   was는 옮기기 전 회차, had는 그때 이미 그 주에 정규 회차가 또 있었나 */
+function occBackTo(evid,was,had){
+  const aft=clone(state.events[evid]), now=occTimeOf(evid);
+  return ()=>{ const c=state.events[evid]; if(!c||!same(occTimeOf(evid),now)) return null; const d=undoDiff(was,aft,c); return (Object.keys(d).length||same(was,aft))&&(had||!twinOf(evid,{...c,...d}))?d:null; };
 }
+/* 회차 하나의 시각(v)을 쓴다. 첫 회차면 미팅에 적어 둔 확정 시각도 같이 — 다른 주로 잠깐 옮긴 것이면 시작하는 주가 바뀐 것이 아니므로 그대로 */
+function putOccTime(evid,v){
+  if(!state.events[evid]) return; const T=evBatch(); T.set(evid,v); T.send();
+  const ev=state.events[evid], mtid=ev.seriesId||ev.meetingId;
+  if(mtid&&state.meetings[mtid]?.confirmedEventId===evid&&!offWeek(ev)) putMeeting(mtid,{confirmedStart:Number(ev.start),confirmedEnd:Number(ev.end)});
+}
+/* 회차 하나를 [s,e)로 — away면 매주 자리가 아닌 곳. 처음 옮길 때만 제자리를 적는다 */
+const putOccAt=(evid,s,e,away)=>{ const ev=state.events[evid]; if(ev) putOccTime(evid,{start:s,end:e,moved:away||null,...(away&&ev.moved?{}:{home:away?homeOf(ev):null})}); };
 /* 그 주에 회차 하나 더 (학회 전 몰아서 2~3회 하는 경우) */
 function addOccurrence(mtid,s,e){
   const mt=state.meetings[mtid]; if(!mt){ toast('그 사이 지워진 미팅입니다'); return; }
@@ -2639,12 +2676,12 @@ function addOccurrence(mtid,s,e){
 function swapOccurrence(aid,bid,plan,all){
   const a=state.events[aid], b=state.events[bid]; if(!a||!b||aid===bid) return;
   plan=plan||swapPlan(aid,bid); if(plan.why){toast(`바꿀 수 없습니다. ${plan.why}`);return;}
-  const wa=occTimeOf(aid), wb=occTimeOf(bid), back=()=>{putOccTime(aid,wa);putOccTime(bid,wb);}, idOf=ev=>ev.seriesId||ev.meetingId, mtOf=ev=>state.meetings[idOf(ev)];
+  const wa=clone(a), wb=clone(b), idOf=ev=>ev.seriesId||ev.meetingId, mtOf=ev=>state.meetings[idOf(ev)];
   const ma=!!idOf(a)&&!atHome(a,plan.a.s,plan.a.e), mb=!!idOf(b)&&!atHome(b,plan.b.s,plan.b.e), had=[twinOf(aid),twinOf(bid)];      // 다시 바꿔 제자리로 온 것은 옮긴 회차가 아니다
-  putOccTime(aid,{start:plan.a.s,end:plan.a.e,moved:ma}); putOccTime(bid,{start:plan.b.s,end:plan.b.e,moved:mb});
-  const na=occTimeOf(aid), nb=occTimeOf(bid), twin=(id,w,i)=>!had[i]&&twinOf(id,{...state.events[id],...w});
+  putOccAt(aid,plan.a.s,plan.a.e,ma); putOccAt(bid,plan.b.s,plan.b.e,mb);
+  const ba=occBackTo(aid,wa,had[0]), bb=occBackTo(bid,wb,had[1]), back=()=>{ const x=ba(), y=bb(); if(!x||!y) return false; putOccTime(aid,x); putOccTime(bid,y); return true; };
   const u=all?pastEnd(mtOf(a),plan.a.s)||pastEnd(mtOf(b),plan.b.s):'';      // '매주'로 골랐는데 못 한 까닭
-  toast(`${a.title}, ${b.title} 자리를 ${recurKey(mtOf(a))||recurKey(mtOf(b))?'이 회차만 ':''}바꿨습니다${u?`. ${mdLabel(u)}에 끝나는 미팅이라 그 뒤는 그대로입니다`:''}`,{undo:()=>{ if(!state.events[aid]||!state.events[bid]||!same(occTimeOf(aid),na)||!same(occTimeOf(bid),nb)||twin(aid,wa,0)||twin(bid,wb,1)) return false; back();render();},
+  toast(`${a.title}, ${b.title} 자리를 ${recurKey(mtOf(a))||recurKey(mtOf(b))?'이 회차만 ':''}바꿨습니다${u?`. ${mdLabel(u)}에 끝나는 미팅이라 그 뒤는 그대로입니다`:''}`,{undo:()=>{ if(!back()) return false; render();},
     ...(canSwapSeries(aid,bid,plan)?{more:{instead:true,label:`${fromWeek(Math.min(plan.a.s,plan.b.s))} ${swapEvery(idOf(a),idOf(b))||'계속 이렇게'}`,fn:()=>{back();swapSeriesFrom(aid,bid,plan);render();}}}:{})});
 }
 /* 두 미팅의 매주 자리를 통째로 바꿀 수 있나 — 서로 다른 반복 미팅의, 같은 주 정규 회차끼리만 (주가 다르면 시작하는 주가 어긋나 그 사이에 겹친다) */
@@ -2741,7 +2778,7 @@ function saveEventEdit(){
   if(!d.id&&d.recur){ saveNewSeries({...d,title,participants,leads},s,e); return; }
   const id=d.id||genId('ev'), old=d.id&&state.events[id]?clone(state.events[id]):null, mtid=old&&(old.seriesId||old.meetingId), mt=mtid?state.meetings[mtid]:null;
   if(d.id&&!old){ toast('그 사이 지워진 일정입니다'); state.evEdit=null; render(); return; }
-  let v={title,type:d.type||'other',start:s,end:e,participants,leads,projectId:d.projectId||'',location:String(d.location||'').trim()}, first=null, last=null; const T=evBatch();
+  let v={title,type:d.type||'other',start:s,end:e,participants,leads,projectId:d.projectId||'',location:String(d.location||'').trim()}, first=null, last=null; const T=evBatch(), had=!!old&&twinOf(id);
   if(old){
     v=mergeDraft(v,d.base,{...old,leads:leadMap(old)});                       // 창을 열어 둔 사이 다른 사람이 고친 칸은 살린다
     if(mt&&(Number(old.start)!==v.start||Number(old.end)!==v.end)){ v.moved=!atHome(old,v.start,v.end)||null; v.home=v.moved?homeOf(old):null; }       // 이 주만 바꾼 것 — 다음 회차를 만들 때 기준이 되지 않게
@@ -2753,7 +2790,7 @@ function saveEventEdit(){
   state.evEdit=null; state.keep=null; state.calPick=null; showEvent(id);
   toast(old?`${aft.title} ${recurKey(mt)?'이 회차만 ':''}저장했습니다`:`${title} ${whenLabel(s,e)}에 넣었습니다`,{undo:()=>{
     const B=evBatch(), cur=state.events[id]; if(!cur) return false;
-    if(old){ const u=undoDiff(old,aft,cur), m=first&&state.meetings[mtid], f=m?undoDiff(first,last,m):{}; if(!Object.keys(u).length) return false; B.set(id,u); if(Object.keys(f).length) putMeeting(mtid,f); }
+    if(old){ const u=undoDiff(old,aft,cur), m=first&&state.meetings[mtid], f=m?undoDiff(first,last,m):{}; if(!Object.keys(u).length||(!had&&'start' in u&&twinOf(id,{...cur,...u}))) return false; B.set(id,u); if(Object.keys(f).length) putMeeting(mtid,f); }
     else B.del(id); B.send(); render(); }});
   render();
 }

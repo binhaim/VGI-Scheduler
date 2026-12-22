@@ -2209,6 +2209,25 @@ test("이미 한 회차를 끌어 '매주'를 눌러도 그 기록은 남고, �
   tuesday(); clock(NOON, () => { app.openCalEdit(app.occurrencesOf("mt1")[0], "move"); assert.match(textOf(app.viewCalEditBar()), new RegExp(`${app.fromWeek(D(A(MON, 7), 0))} 매주`)); });
 });
 
+test("다른 주의 회차를 이미 연 주로 끌어와 '매주'를 눌러도 한 주에 한 번이다 — 그 기록은 두고 다음 회차부터", () => {
+  const W2 = { ...OPEN, interval: 2 }, at = (id) => Number(state.events[id].start);
+  const pull = (o = {}, now = NOON) => { tuesday({ recur: o.recur || OPEN }); return clock(now, () => { const id = app.occurrencesOf("mt1")[o.i || 1]; o.first?.(id); const t = pressed(() => app.moveOccurrence(id, D(THU, 14), D(THU, 15))); if (t.label) t.press(); oncePerWeek("mt1"); return t.label; }); };
+  const from = (n, k = "매주") => `${app.fromWeek(D(A(THU, n), 14))} ${k}`, thu = (...l) => l.map((n) => D(A(THU, n), 14));
+  /* 이번 주 화요일에 이미 했다 */
+  assert.equal(pull(), from(7)); assert.deepEqual(slots("mt1").slice(0, 3), [D(TUE, 10), ...thu(7, 14)]);
+  assert.equal(pull({ i: 3 }), from(7), "몇 주 뒤 회차를 끌어와도 같다"); assert.deepEqual(slots("mt1").slice(0, 4), [D(TUE, 10), ...thu(7, 14, 21)]);
+  assert.equal(pull({ recur: W2 }), from(14, "격주")); assert.deepEqual(slots("mt1").slice(0, 3), [D(TUE, 10), ...thu(14, 28)]);
+  /* 끌어온 회차가 따로 옮겨 둔 것이라도 그 주부터 */
+  [[OPEN, 7, "매주"], [W2, 14, "격주"]].forEach(([recur, n, k]) => { assert.equal(pull({ recur, first: (id) => app.moveOccurrence(id, D(A(FRI, n), 9), D(A(FRI, n), 10)) }), from(n, k)); assert.deepEqual(slots("mt1").slice(0, 3), [D(TUE, 10), ...thu(n, 2 * n)]); assert.ok(app.occurrencesOf("mt1").every((id) => !state.events[id].moved)); });
+  /* 이번 주 것이 아직 남았으면 그것을 옮기므로 이번 주부터 */
+  assert.equal(pull({}, D(MON, 8)), "이번 주부터 매주"); assert.deepEqual(slots("mt1").slice(0, 3), thu(0, 7, 14));
+  /* 다음 회차가 종료일 뒤면 '매주'가 없고, 시간표에서 고칠 때도 자리가 없는 까닭을 말한다 */
+  assert.equal(pull({ recur: { freq: "weekly", interval: 1, until: A(MON, 9) } }), "");
+  clock(NOON, () => { app.runUndo(); app.openCalEdit(app.occurrencesOf("mt1")[1], "move"); state.batch.week = MON; state.batch.single.scope = "series"; assert.match(app.pzWhy("mt1", D(THU, 14), D(THU, 15)), /에 끝나는 미팅/); });
+  /* 시간 변경 줄도 보고 있는 주를 보고 말한다 */
+  tuesday(); clock(NOON, () => { app.openCalEdit(app.occurrencesOf("mt1")[2], "move"); const bar = (w) => { state.batch.week = w; return textOf(app.viewCalEditBar()); }; assert.match(bar(MON), new RegExp(from(7))); assert.match(bar(A(MON, 7)), new RegExp(from(7))); assert.match(bar(A(MON, 14)), new RegExp(from(14))); });
+});
+
 test("종료일 뒤로는 매주 자리를 옮기지 않는다", () => {
   reset({ recur: { freq: "weekly", interval: 1, until: A(MON, 9) } }); app.confirmMeeting("mt1", D(TUE, 10), D(TUE, 11)); const old = slots("mt1"), id = app.occurrencesOf("mt1")[1];
   assert.match(said(() => app.moveSeriesFrom("mt1", id, D(A(FRI, 7), 10), D(A(FRI, 7), 11))), /에 끝나는 미팅이라 남은 회차가 없습니다/); assert.deepEqual(slots("mt1"), old);
@@ -2387,6 +2406,64 @@ test("매주 자리를 옮긴 뒤 다른 조정자가 또 옮겼으면 되돌렸
   const again = () => other(() => app.moveSeriesFrom("mt1", nth(1), D(A(FRI, 7), 16), D(A(FRI, 7), 17)));
   start(OPEN); at8(() => { app.moveSeriesFrom("mt1", nth(1), D(A(THU, 7), 15), D(A(THU, 7), 16)); again(); refused("시간표"); });
   start(OPEN); at8(() => { onBoard(A(MON, 7)); drop(A(THU, 7), 15); app.applyBatch(); again(); refused("보드"); assert.deepEqual(state.batch.pend, {}, "보드에 옛 자리가 되살아나지 않는다"); });
+});
+
+/* 회차마다 시각, 돌아갈 자리, 속한 주가 서로 맞나 */
+const fits = (say) => Object.entries(state.events).forEach(([id, e]) => { assert.equal(!!e.moved, !!e.home, `${say} — 옮긴 회차만 돌아갈 자리가 있다`); assert.equal(e.seriesDate, ds(new Date(Number((e.home || e).start))), `${say} — 속한 날`); assert.ok(!e.moved || minutes(id) !== (e.home.end - e.home.start) / 60000 || e.start !== e.home.start, `${say} — 제자리면 옮긴 회차가 아니다`); assert.ok([60, 90].includes(minutes(id)), `${say} — 길이 ${minutes(id)}분`); });
+/* 일정 창에서 고쳐 저장 */
+const win = (id, over) => { const e = state.events[id], t = new Date(Number(e.start)), m = t.getHours() * 60 + t.getMinutes(), base = { title: e.title, type: e.type, start: Number(e.start), end: Number(e.end), participants: { ...e.participants }, leads: {}, projectId: "", location: e.location };
+  state.evEdit = { id, ...structuredClone(base), date: ds(t), fromMin: m, toMin: m + minutes(id), base, ...over }; app.saveEventEdit(); };
+const at = (id) => Number(state.events[id].start), hour = 3600000;
+
+test("매주 자리를 바꾼 뒤 다른 조정자가 회차 하나를 따로 옮겼으면 — 되돌려도 그 시각은 남고, 옛 매주 자리의 회차가 된다", () => {
+  const go = { 끌기: (id, t) => app.moveOccurrence(id, t, t + hour), 창: (id, t) => win(id, { date: ds(new Date(t)), fromMin: 9 * 60, toMin: 10 * 60 }) };
+  /* 격주는 쉬는 주로 당겨서 — 주가 바뀌므로 어긋나면 어느 주는 비고 어느 주는 둘이 된다 */
+  [[OPEN, 7, 7], [W2, 14, 7]].forEach(([recur, gap, to]) => Object.entries(go).forEach(([k, fn]) => { start(recur); at8(() => { const was = show(), id = nth(2), t = D(A(FRI, 2 * gap), 9);
+    app.moveSeriesFrom("mt1", nth(1), D(A(THU, to), 14), D(A(THU, to), 15)); other(() => fn(id, t)); app.runUndo();
+    fits(k); oncePerWeek("mt1"); assert.deepEqual([at(id), state.events[id].home], [t, { start: D(A(TUE, 2 * gap), 10), end: D(A(TUE, 2 * gap), 11) }], k);
+    app.moveOccurrence(id, D(A(TUE, 2 * gap), 10), D(A(TUE, 2 * gap), 11)); assert.deepEqual(show(), was, `${k} — 제자리로 끌면 처음 모습`); }); }));
+});
+
+test("회차 하나를 옮긴 뒤 다른 조정자가 매주 자리를 바꿨으면 — 되돌리면 옛 자리가 아니라 새 매주 자리로 간다", () => {
+  const T = D(A(FRI, 28), 9), go = { 끌기: (id) => app.moveOccurrence(id, T, T + hour), 창: (id) => win(id, { date: A(FRI, 28), fromMin: 9 * 60, toMin: 10 * 60 }),
+    맞바꾸기: (id) => { state.events.x = { title: "세미나", type: "seminar", start: T, end: T + hour, participants: { m2: true }, leads: {}, projectId: "", location: "", ts: 1 }; app.swapOccurrence(id, "x"); } };
+  [[OPEN, 7, 4], [W2, 14, 2]].forEach(([recur, gap, i]) => Object.entries(go).forEach(([k, fn]) => { let alone;
+    const weekly = () => app.moveSeriesFrom("mt1", nth(1), D(A(THU, 7), 14), D(A(THU, 7), 15));
+    start(recur); at8(() => { weekly(); alone = show(); });                                      // 매주 자리만 바꿨을 때
+    start(recur); at8(() => { const id = nth(i); fn(id); assert.equal(at(id), T, k); other(weekly); app.runUndo(); delete state.events.x; fits(k); assert.deepEqual(show(), alone, `${k} ${gap}일마다`); }); }));
+  /* 새 매주 자리가 종료일 뒤라 돌아갈 자리가 없으면 되돌리지 않는다 */
+  start(until(9)); at8(() => { const id = nth(1); app.moveOccurrence(id, D(A(MON, 7), 9), D(A(MON, 7), 10)); other(() => app.moveSeriesFrom("mt1", nth(0), D(THU, 14), D(THU, 15))); refused("종료일 뒤"); });
+});
+
+test("두 조정자가 거의 같이 바꿔도 한 회차의 시각과 속한 주가 반씩 섞이지 않는다", () => {
+  /* second는 first가 한 일을 못 본 채 썼고, 서버에는 first, second 순서로 닿았다 */
+  const crossed = (first, second) => { const was = structuredClone([state.events, state.meetings]), db = app.FB, sent = [], spy = (k) => (p, v) => { sent.push([k, p, structuredClone(v)]); return db[k](p, v); };
+    app.setDbStub({ ...db, update: spy("update"), set: spy("set"), remove: spy("remove") }); try { second(); } finally { app.setDbStub(db); }
+    [state.events, state.meetings] = was; first(); sent.forEach(([k, p, v]) => db[k](p, v)); };
+  const go = { 매주: () => app.moveSeriesFrom("mt1", nth(1), D(A(THU, 7), 14), D(A(THU, 7), 15)), "이 회차": () => app.moveOccurrence(nth(2), D(A(FRI, 14), 9), D(A(FRI, 14), 10)), "늘리기": () => win(nth(2), { toMin: 11 * 60 + 30 }), 길이: () => edit({ durationMin: 90 }), "앞 회차": () => app.moveOccurrence(nth(1), D(A(MON, 7), 16), D(A(MON, 7), 17)) };
+  [OPEN, W2].forEach((recur) => Object.entries(go).forEach(([a, x]) => Object.entries(go).forEach(([b, y]) => { start(recur); at8(() => { crossed(x, y); fits(`${a} → ${b}`); if (recur === OPEN) oncePerWeek("mt1", `${a} → ${b}`); }); })));
+  /* 이미 옮겨 둔 회차를 한 사람은 또 옮기고 한 사람은 매주 자리를 바꿨으면 둘 다 남는다 */
+  const again = () => app.moveOccurrence(nth(2), D(A(MON, 14), 16), D(A(MON, 14), 17));
+  [[go.매주, again], [again, go.매주]].forEach(([x, y], i) => { start(OPEN); at8(() => { const id = nth(2); app.moveOccurrence(id, D(A(FRI, 14), 9), D(A(FRI, 14), 10)); crossed(x, y); fits(`순서 ${i}`); assert.deepEqual([at(id), state.events[id].home.start], [D(A(MON, 14), 16), D(A(THU, 14), 14)]); }); });
+});
+
+test("격주의 쉬는 주가 엇갈리면 따로 옮겨 둔 회차의 차례도 같이 한 주 밀린다", () => {
+  start(W2); at8(() => { const id = nth(2); app.moveOccurrence(id, D(A(FRI, 28), 9), D(A(FRI, 28), 10)); app.moveSeriesFrom("mt1", nth(1), D(A(THU, 7), 14), D(A(THU, 7), 15));
+    assert.deepEqual([at(id), state.events[id].home.start], [D(A(FRI, 28), 9), D(A(THU, 35), 14)]); fits("엇갈림"); assert.deepEqual(weeksOf("mt1").sort().slice(0, 5), [0, 7, 21, 35, 49].map((n) => A(MON, n))); });
+  /* 뒤로 미뤄 둔 이번 회차를 쉬는 주로 정하면 그 회차가 간다 — 미뤄 둔 것이 남고 하나 더 생기지 않는다 */
+  start(W2); at8(() => { const id = nth(0); app.moveOccurrence(id, D(A(FRI, 7), 9), D(A(FRI, 7), 10)); app.moveSeriesFrom("mt1", id, D(A(WED, 7), 14), D(A(WED, 7), 15)); assert.deepEqual(slots("mt1").slice(0, 3), [7, 21, 35].map((n) => D(A(WED, n), 14))); fits("미뤄 둔 회차"); });
+});
+
+test("고친 이름이나 길이를 되돌리면 그 사이 생긴 회차에도 옛 이름과 길이가 들어간다", () => {
+  start(OPEN); at8(() => { edit({ title: "새 이름", durationMin: 90 }); app.fillSeries("mt1", A(state.meetings.mt1.recurrence.filledUntil, 14)); const n = app.occurrencesOf("mt1").length; app.runUndo();
+    assert.equal(app.occurrencesOf("mt1").length, n); app.occurrencesOf("mt1").forEach((id) => assert.deepEqual([state.events[id].title, minutes(id)], ["CE 위클리", 60])); });
+  /* 미팅 길이를 바꾸면 따로 늘려 둔 회차도 돌아갈 자리는 새 길이다 */
+  start(OPEN); at8(() => { const id = nth(1); win(id, { toMin: 12 * 60 }); edit({ durationMin: 90 }); assert.deepEqual([minutes(id), (state.events[id].home.end - state.events[id].home.start) / 60000], [120, 90]); });
+});
+
+test("창에서 다른 주로 옮긴 것도, 돌아갈 주에 그 사이 다른 회차가 생겼으면 되돌리지 않는다", () => {
+  start(OPEN); at8(() => { const id = nth(1); win(id, { date: A(FRI, 14) }); state.events.tw = { ...structuredClone(state.events[nth(0)]), start: D(A(WED, 7), 16), end: D(A(WED, 7), 17), seriesDate: A(WED, 7) }; refused("둘이 된다"); });
+  start(OPEN); at8(() => { const id = nth(1), was = show(); win(id, { date: A(FRI, 14) }); app.runUndo(); assert.deepEqual(show(), was); });
 });
 
 test("삭제를 묻는 동안 바뀐 것도 같이 지우고 그대로 되살린다", () => {
