@@ -708,3 +708,19 @@ test("끝난 학기에서는 채우라고 하지 않고, 내 발표가 없으면
   state.settings.managers = { m1: true };
   assert.match(app.viewReading(), /data-act="rgfill" disabled/);
 });
+
+test("처음 채운 것을 되돌리면 명단까지 처음대로 — 채울 것이 없으면 아무것도 적지 않는다", () => {
+  reset(); assert.ok(app.rgFill("rg1", "semN") > 0); assert.ok(state.rotations.rg1.roster); app.runUndo();
+  const left = state.rotations.rg1 || {}; assert.deepEqual([left.roster, Object.values(left.weeks || {}).filter((w) => Object.keys(w.who || {}).length)], [undefined, []]);
+  /* 그래서 나중에 들어온 참여자도 순서에 저절로 들어간다 */
+  state.members.m8 = { name: "새 사람", active: true, ts: 99 }; state.meetings.rg1.participants.m8 = true; assert.ok(app.rgRoster("rg1").includes("m8"));
+  /* 채울 주가 없으면 */
+  reset(); weeks().forEach((w) => app.setOccCancel(w.live[0], true, true)); assert.equal(app.rgFill("rg1", "semN"), 0); assert.deepEqual(state.rotations, {});
+  /* 이미 그 순서면 다시 짜도 적지 않는다 */
+  reset(); app.rgFill("rg1", "semN"); const was = JSON.stringify(state.rotations); assert.equal(app.rgFill("rg1", "semN", { reset: true }), 0); assert.equal(JSON.stringify(state.rotations), was); app.runUndo(); assert.equal(weeks().flatMap((w) => w.all).length, 0, "⌘Z는 채우기를 되돌린다");
+});
+
+test("이미 지난 주라도 하던 미팅인데 회차가 없으면 발표한 주로 세지 않는다", () => {
+  reset(); app.rgPlace("rg1", "m1", null, weeks()[3].wk, 1); delete state.events[weeks()[3].live[0]]; const wk = weeks()[3].wk, NOW = Date.now;
+  Date.now = () => new Date(`${A(wk, 9)}T12:00:00`).getTime(); try { assert.ok(weeks()[3].lost); } finally { Date.now = NOW; }
+});

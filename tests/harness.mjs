@@ -16,7 +16,7 @@ const EXPORTS = [
   "doRender", "namesWithLead", "viewMeetingForm", "saveMeetingDraft", "viewEventModal", "isManager", "managerIds", "canEditAv", "viewMembers", "viewCalEditBar",
   /* 퍼즐 배치 보드 */
   "openBatch", "initBatch", "openWeekCancel", "weekOccurrences", "viewWeekCancelModal", "viewAvailability", "viewCalMonth", "openCalEdit", "applySingle", "moveSeriesFrom", "pzSwap", "pzDurOf", "pzTray", "pzSeed", "pzIgnoreSet", "pzCanPlace", "pzConflict",
-  "batchDays", "batchDiff", "applyBatch", "batchGoWeek", "defaultBatchWeek", "retimeSeries", "pzPut", "pzTake", "pzRevert", "pzFrom", "pzLen", "pzDropWeek", "batchView", "pendN", "semAt", "semNow", "swapPlan", "pzSwapPlan", "toggleOcc", "seriesPlan", "usualOf", "evClash", "saveEventEdit", "saveException", "deleteMember", "leaveMeetings", "putSemester", "applyWeekCancel", "weekChanges", "runUndo", "snapSeries", "restoreSeries", "slotWhy", "deleteMeeting", "autoPlace", "solveBatch",
+  "batchDays", "batchDiff", "applyBatch", "batchGoWeek", "defaultBatchWeek", "retimeSeries", "pzPut", "pzTake", "pzRevert", "pzFrom", "pzLen", "pzDropWeek", "batchView", "pendN", "semAt", "semNow", "swapPlan", "pzSwapPlan", "toggleOcc", "seriesPlan", "evClash", "saveEventEdit", "saveException", "deleteMember", "leaveMeetings", "putSemester", "applyWeekCancel", "weekChanges", "runUndo", "snapSeries", "restoreSeries", "slotWhy", "deleteMeeting", "autoPlace", "solveBatch",
   "viewBatchCard", "viewPuzzleGrid", "mondayOf", "durChoices", "remapAvailability",
   "meetingHue", "meetingColor", "meetingColorPastel", "calSwitchMode",
   /* 종료일 없는 반복 */
@@ -27,10 +27,10 @@ const EXPORTS = [
   "rgCreateSem", "rgPresentersOf", "rgText", "canEditPaper", "viewReading", "weekBlockHtml", "viewEvPop", "viewMeetingList", "layLanes", "gridBox", "pzStarts", "pzZones", "pzWhy", "batchSync", "endSingle", "presentersLabel", "placeOf", "okHex", "renderBody",
   /* 새 화면 — 찾기, 주소, 글로 복사, 내 시간, 창 */
   "calCount", "calText", "viewFind", "findItems", "parseDay", "hashOf", "readHash", "confCell", "blockPeople", "allDayRow", "pendClash", "pzDropMany", "pzFits", "pendRow",
-  "viewPickCard", "viewLoad", "viewMeetingRow", "mtWhen", "rgMonths", "viewSemForm", "avRuns", "avPut", "avReplace", "avPrev", "avHits", "avSlots", "usualSlots", "viewExceptionModal", "viewSubscribeModal", "evClashHtml", "xHitsHtml",
+  "viewPickCard", "viewLoad", "viewMeetingRow", "rgMonths", "viewSemForm", "avRuns", "avPut", "avReplace", "avPrev", "avHits", "avSlots", "usualSlots", "viewExceptionModal", "viewSubscribeModal", "evClashHtml", "xHitsHtml",
   "calICS", "stageRow", "peopleField", "rgNo", "awayHits", "durTxt",
   "rgSplit", "rgSetSplit", "rgSetRank", "rgRankOf", "rgSeatGroup", "rgSlots", "confByDate", "confShown", "confToggle", "viewConfStrip",
-  "pzLeft", "turnOf", "occWk", "atHome", "rgTalks", "rgWeekOf", "rgDrop", "rgSetRoster", "rgUpdate", "setMemberActive", "noteUndo", "viewXList", "fromWeek", "leadMap", "occTimeOf", "putPart", "addMember", "pzHeld", "pzRuns", "canSwapSeries", "myNextTalk",
+  "pzLeft", "occWk", "atHome", "rgTalks", "rgWeekOf", "rgDrop", "rgSetRoster", "rgUpdate", "setMemberActive", "noteUndo", "viewXList", "fromWeek", "leadMap", "occTimeOf", "putPart", "addMember", "pzHeld", "pzRuns", "canSwapSeries", "myNextTalk", "tick",
 ];
 
 function installDomStubs() {

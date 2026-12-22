@@ -250,13 +250,11 @@
   .wk-blk.l1{justify-content:center;padding:0 9px 1px 10px}.wk-blk.l1 .bx{flex-wrap:nowrap;align-items:center;max-height:none}.wk-blk.l1 .bp{display:none}
   .wk-blk.l2{padding-top:3px}.wk-blk.l1 .btag,.wk-blk.l2 .btag,.wk-blk.l3 .btag{display:none}
   .wk-blk.tt{padding-top:1px}.wk-blk.tt .bx{max-height:32px}.wk-blk.tt :is(.bn,.bt,.bp){line-height:16px}
-  @container (max-width:200px){.wk-blk .mv{display:none}}
   .wk-blk:not(.l1):not(.l2) .bp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:calc(var(--ln) - var(--hd,1));white-space:normal}
   @media (min-width:1700px){.wk-blk .bn{font-size:15px;line-height:19px}.wk-blk .bt{font-size:13px;line-height:19px}.wk-blk .bp{font-size:13px}.wk-blk .bx{max-height:calc(var(--ln)*17px + 3px)}}
   .nb{white-space:nowrap}
   .btag{flex:none;font-size:12px;font-weight:500;line-height:17px;letter-spacing:0;opacity:.75}
   .wk-blk em{flex:none;display:inline-flex;align-items:center;gap:2px;font-style:normal;font-size:12px;font-weight:600;line-height:17px}
-  .wk-blk em.mv{font-weight:500;opacity:.75}
   .wk-blk.mine{box-shadow:inset 0 0 0 2px var(--pcd)}
   button.wk-blk.mine:hover{box-shadow:inset 0 0 0 2px var(--pcd),0 8px 20px -8px rgba(0,0,0,.35)}
   /* 아직 적용하지 않은 블록 */
@@ -292,7 +290,7 @@
   .ep-h .ib{margin:-4px 0 0}
   .ev-pop.off .ep-h b{text-decoration:line-through;color:var(--mut)}.ev-pop.off .ep-h>i{background:#cfcfcf}
   .ep-b{display:flex;flex-direction:column;gap:12px;padding:2px 18px 16px 40px}
-  .ep-w b{display:block;font-size:14.5px;font-weight:600}.ep-w small{font-size:13px;color:var(--mut)}.ep-w small em{font-style:normal;font-weight:600;color:var(--ink)}.ev-pop.off .ep-w small em:last-child{color:var(--hot)}
+  .ep-w b{display:block;font-size:14.5px;font-weight:600}.ep-w small{font-size:13px;color:var(--mut)}.ep-w small em{font-style:normal;font-weight:600;color:var(--hot)}
   .ep-r{font-size:13.5px;line-height:1.5;color:var(--ink2)}
   .ep-r small{display:block;font-size:12.5px;color:var(--mut)}.ep-r b{font-weight:650;color:var(--ink)}.ep-r .linkish{margin-left:6px;font-size:12.5px}
   .ep-r.warn{color:var(--warn)}
@@ -389,7 +387,7 @@
   .ch-row{display:grid;grid-template-columns:9px minmax(0,1fr) auto;align-items:start;gap:0 9px;padding:7px 4px}
   .ch-row>i{width:9px;height:9px;margin-top:5px;border-radius:3px;background:var(--pcd)}
   .ch-row b{display:block;font-size:13.5px;font-weight:650;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .ch-row span{display:flex;flex-wrap:wrap;align-items:center;gap:0 4px;font-size:12.5px;color:var(--ink2)}.ch-row span em{flex-basis:100%;font-style:normal;color:var(--mut)}.ch-row span .ic{color:var(--mut)}.ch-row span s{color:var(--mut);text-decoration:none}
+  .ch-row span{display:flex;flex-wrap:wrap;align-items:center;gap:0 4px;font-size:12.5px;color:var(--ink2)}.ch-row span .ic{color:var(--mut)}.ch-row span s{color:var(--mut);text-decoration:none}
   .ch-row small{display:block;font-size:12.5px;font-weight:550;color:var(--hot)}
   .ch-row select{grid-column:2;justify-self:start;width:auto;height:24px;margin:2px 0 0 -7px;padding:0 24px 0 7px;border-radius:6px;font-size:12.5px;font-weight:600;background-color:transparent;background-position:right 5px center}.ch-row select:hover{background-color:var(--fill)}
   .btn.cut{width:100%;height:42px;border-radius:11px;font-size:15px;font-weight:650}
@@ -425,14 +423,14 @@
   .sheet{flex:1;min-height:0;overflow:auto;padding:0 0 40px}
   .search{position:relative;display:flex;align-items:center;width:220px}
   .search .ic{position:absolute;left:12px;color:var(--mut);pointer-events:none}.search input{height:36px;padding-left:36px;font-size:14px}
-  .mt-row{display:grid;grid-template-columns:minmax(128px,1fr) 150px minmax(100px,1.5fr) 154px 40px;align-items:center;gap:0 14px;height:40px;margin:0 10px;padding:0 12px;border-radius:9px;font-size:13.5px;cursor:pointer}
+  .mt-row{display:grid;grid-template-columns:minmax(128px,1fr) 160px minmax(100px,1.5fr) 82px 40px;align-items:center;gap:0 14px;height:40px;margin:0 10px;padding:0 12px;border-radius:9px;font-size:13.5px;cursor:pointer}
   .mt-row>*{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .mt-row:not(.hd):hover{background:#f8f8f8}.mt-row.on,.mt-row.on:hover{background:var(--fill)}
   .mt-row.hd{position:sticky;top:0;z-index:3;height:32px;margin:0;padding:0 22px 4px;border-radius:0;background:var(--surf);border-bottom:1px solid var(--line);font-size:12.5px;color:var(--mut);cursor:default}
   .mt-n{display:flex;align-items:center;gap:10px}.mt-n>i{flex:none;width:11px;height:11px;border-radius:4px;background:var(--pcd)}.mt-n b{font-size:14.5px;font-weight:650;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis}
   .mt-n .btag,.mt-card .btag{color:var(--mut);opacity:1}
   .mt-w{font-weight:500}.mt-p{color:var(--mut)}.mt-p b{font-weight:600;color:var(--ink)}.mt-c{text-align:right;color:var(--mut)}.mt-row.hd .mt-c{overflow:visible;margin-left:-20px}
-  .mt-x em,.occ-tags em,em.away{font-style:normal;font-size:12.5px;font-weight:500;color:var(--mut)}.mt-row:not(.hd)>.mt-x{display:flex;flex-wrap:wrap;align-content:flex-start;column-gap:8px;height:20px;line-height:20px}
+  .occ-tags em,em.away{font-style:normal;font-size:12.5px;font-weight:500;color:var(--mut)}.mt-x{color:var(--mut)}
   .occ-tags em.off{color:var(--hot)}.occ-tags em.warn{color:var(--hot)}.occ-tags em.away,em.away{display:inline-flex;align-items:center;gap:3px;color:var(--warn)}
   .mt-card-h{display:flex;align-items:flex-start;gap:10px}.mt-card-h>i{flex:none;width:13px;height:13px;margin-top:8px;border-radius:4.5px;background:var(--pcd)}.mt-card-h b{font-size:20px;font-weight:750;line-height:29px;letter-spacing:-.035em}.mt-card-h .btag{line-height:30px;font-size:13px}.mt-card-h .ib{margin:1px -6px 0 auto}
   .mt-card dl{padding:14px 0 6px;font-size:13.5px}.mt-card dl div{display:grid;grid-template-columns:46px 1fr;gap:4px 10px;padding-bottom:8px}.mt-card dt{color:var(--mut)}.mt-card dd b{font-weight:650}
@@ -646,7 +644,7 @@
 
   /* ============ 좁은 화면 — 볼 수는 있게 ============ */
   @media (max-width:1360px){ :root{--rail:240px} .split>.side{width:320px;padding:20px 18px 28px} .tb .opt{display:none} .mo-c{padding:6px 5px 7px 6px} .mo-l{column-gap:4px} .mo-ev{column-gap:5px;padding:0 4px;font-size:12px} }
-  @media (max-width:1240px){ .split>.side{width:288px;padding-inline:14px} .mt-row{grid-template-columns:minmax(118px,1fr) 146px minmax(88px,1.3fr) 152px 40px;gap:0 11px} }
+  @media (max-width:1240px){ .split>.side{width:288px;padding-inline:14px} .mt-row{grid-template-columns:minmax(118px,1fr) 156px minmax(88px,1.3fr) 80px 40px;gap:0 11px} }
   @media (max-width:1120px){ .tb .sub,.lgd{display:none} .ttl{font-size:20px} }
   @media (max-width:860px){
     body{display:block;height:auto;overflow:auto}.main,.page.split,.page.solo{margin:0;border-radius:0}.tabs{flex-direction:row;overflow:auto}.side{width:auto}.page.split{display:block}
@@ -980,9 +978,11 @@ let _renderTimer=null;
 function queueRender(){ clearTimeout(_renderTimer); _renderTimer=setTimeout(render,30); }
 const PATHS=['settings','members','semesters','projects','meetings','events','exceptions','availability','rotations'];
 /* 아홉 곳이 다 들어온 뒤에 그린다 — 먼저 온 것만 보고 그리면 '나'나 조정자가 잠깐 사라지고, 칸이 뒤늦게 튄다 */
+/* 한 사람이 지운 회차를 다른 사람이 거의 동시에 옮기면 시각만 있는 반쪽이 남는다 — 이름도 미팅도 없는 것은 없는 것으로 본다 */
+const wholeEvents=evs=>Object.fromEntries(Object.entries(evs||{}).filter(([,e])=>e?.start&&(e.title||e.seriesId||e.meetingId)));
 function subscribeAll(){
   const got=new Set(), bad=e=>{ console.error(e); state.fbError=true; state.loading=false; queueRender(); };
-  PATHS.forEach(k=>FB.onValue(R(k),s=>{ state[k]=s.val()||{}; got.add(k);
+  PATHS.forEach(k=>FB.onValue(R(k),s=>{ state[k]=k==='events'?wholeEvents(s.val()):s.val()||{}; got.add(k);
     if(state.loading&&got.size===PATHS.length){ state.loading=false; setTimeout(topUpOpenSeries,0); }      // 한 번 — '계속' 반복 회차를 4개월 앞까지 채운다
     queueRender(); },bad));
   setTimeout(()=>{ if(state.loading){ state.slow=true; queueRender(); } },8000);
@@ -1104,47 +1104,28 @@ function pzIgnoreSet(){
   }
   return out;
 }
-/* 이 주에 열리는 미팅인가 — 종료일이 지났거나 격주가 쉬는 주면 아니다. x는 보드에서 새로 놓은 자리 */
-function pzRuns(id,week,x){
-  const mt=state.meetings[id], p=x?{wk:x.wk,off:x.s-dayMs(x.wk)}:rgPattern(id); if(!recurKey(mt)||!p) return true;
-  if(pastEnd(mt,dayMs(week)+p.off)) return false;
+/* 회차가 없는 주에 이 미팅이 열릴 차례인가 — 종료일이 지났거나 격주가 쉬는 주면 아니다. 회차를 이미 만들어 둔 주인데 없으면 지웠거나 다른 주로 옮긴 것이고,
+   주말에 하는 미팅은 월~금 보드에 없다 */
+function pzRuns(id,week){
+  const mt=state.meetings[id], p=rgPattern(id); if(!recurKey(mt)||!p) return false;
+  if(pastEnd(mt,dayMs(week)+p.off)||p.off<0||p.off>=5*DAY||week<=filledWeek(id)) return false;
   return !(recurKey(mt)==='w2'&&Math.round((dayMs(week)-dayMs(p.wk))/(7*DAY))%2);
 }
 /* 확정된 미팅을 이 주 보드 위에 미리 올려둔다 — 시간표에 보이는 그 주 회차와 같아야 한다.
    ① 그 주 회차(진행) ② 그 주 회차가 취소됐으면 그 자리에 off 표시 — 반복 패턴상 그 시간은 여전히 이 미팅 자리다
-   ③ 그 주에 회차가 없으면 가장 가까운 회차의 요일·시각 (confirmedStart는 첫 회차라 그 뒤 옮긴 게 반영 안 됨) */
+   ③ 아직 회차를 안 만든 뒤 주면 매주 자리. 만들어 둔 주인데 회차가 없으면 블록도 없고 자리를 막지도 않는다 */
 function pzSeed(week){
-  const ws=week, we=addDays(week,4), placed={};
-  const dsOf=evid=>fmtDate(new Date(Number(state.events[evid].start)));
-  pzTray().forEach(id=>{
-    const mt=state.meetings[id];
-    if(mt.status!=='confirmed') return;
-    const occ=occurrencesOf(id);
-    const inWeek=occ.filter(evid=>{const ds=dsOf(evid); return ds>=ws&&ds<=we;});
-    /* 그 주의 정규 회차를 먼저 — 더한 회차나 다른 주에서 온 회차가 앞에 있어도 */
-    const own=inWeek.filter(evid=>!state.events[evid].extra&&occWk(state.events[evid])===ws), pool=own.length?own:inWeek;
-    const live=pool.find(evid=>isLive(state.events[evid]));
-    const hit=live||pool[0];
-    if(hit){
-      const ev=state.events[hit];
-      placed[id]={s:Number(ev.start),e:Number(ev.end),...(live?{}:{off:true})};
-      return;
-    }
-    if(!recurKey(mt)||!pzRuns(id,week)) return;         // 한 번만 하는 미팅은 잡힌 그 주에만, 끝난 뒤와 격주가 쉬는 주에도 없다 — 그 자리를 막지 않는다
-    /* 그 주 밖 — 앞쪽 마지막 회차, 없으면 뒤쪽 첫 회차의 요일·시각을 빌린다 */
-    const before=occ.filter(evid=>dsOf(evid)<ws), after=occ.filter(evid=>dsOf(evid)>we);
-    const near=(before.filter(evid=>isLive(state.events[evid])).pop()||before.pop()
-      ||after.find(evid=>isLive(state.events[evid]))||after[0]);
-    const ref=near?state.events[near]:null;
-    const cs=ref?Number(ref.start):Number(mt.confirmedStart)||0; if(!cs) return;
-    const ce=ref?Number(ref.end):Number(mt.confirmedEnd)||cs+3600000;
-    const d=new Date(cs), wd=d.getDay();
-    if(wd===0||wd===6) return;                          // 주말은 월~금 보드 밖
-    const base=new Date(addDays(week,wd-1)+'T00:00:00').getTime();
-    const s2=base+(d.getHours()*60+d.getMinutes())*60000;
-    placed[id]={s:s2,e:s2+(ce-cs)};
-  });
-  return placed;
+  const placed={}; pzTray().forEach(id=>{ const p=pzSeat(id,week); if(p) placed[id]=p; }); return placed;
+}
+/* 확정된 미팅 하나의 그 주 자리 — 없으면 null */
+function pzSeat(id,week){
+  const mt=state.meetings[id], we=addDays(week,4); if(mt.status!=='confirmed') return null;
+  const inWeek=occurrencesOf(id).map(k=>state.events[k]).filter(ev=>{ const ds=fmtDate(new Date(Number(ev.start))); return ds>=week&&ds<=we; });
+  /* 그 주의 정규 회차를 먼저 — 더한 회차나 다른 주에서 온 회차가 앞에 있어도 */
+  const own=inWeek.filter(ev=>!ev.extra&&occWk(ev)===week), pool=own.length?own:inWeek, live=pool.find(isLive), ev=live||pool[0];
+  if(ev) return {s:Number(ev.start),e:Number(ev.end),...(live?{}:{off:true})};
+  if(!pzRuns(id,week)) return null;                            // 한 번만 하는 미팅은 잡힌 그 주에만
+  const p=rgPattern(id), s=dayMs(week)+p.off; return {s,e:s+p.dur};
 }
 /* 주를 넘길 때 — 손대지 않은 확정 블록은 새 주의 실제 회차 자리로 다시 올리고,
    이번에 놓거나 옮긴 블록만 같은 요일·시각으로 따라간다. 보드에서 내린 확정 블록은 계속 내린 채로 둔다.
@@ -1153,6 +1134,14 @@ function pzSeed(week){
      {미팅id: {s,e,wk}}  wk(월요일) 주부터 이 요일·시각으로   ·   {미팅id: {drop:true}}  시간표에서 내리기
    b.placed는 '보고 있는 주'에 그것을 얹은 모습일 뿐이라, 다른 주를 넘겨 봐도 바꾼 내용과 시작 주가 달라지지 않는다. */
 const toWeek=(ms,from,to)=>ms+dayMs(to)-dayMs(from);
+/* 놓아 둔 새 자리(x)를 적용하면 다른 주에는 어떻게 되나 — 저장하지 않고 실제로 해 본다. 따로 옮겨 두거나 쉬는 주, 격주가 밀리는 주까지 적용한 결과와 같다.
+   서버로 보내는 길을 막고 회차 목록의 사본에다 하므로, 끝나면 아무것도 바뀌지 않는다 */
+function pzLater(id,week,x){
+  const db=FB, evs=state.events, mts=state.meetings, no=()=>Promise.resolve();
+  FB={...db,ref:()=>null,set:no,update:no,remove:no}; state.events={...evs}; state.meetings={...mts};
+  try{ if(mts[id].status==='confirmed') retimeSeries(id,x.s,x.e); else confirmMeeting(id,x.s,x.e,true); return pzSeat(id,week); }
+  finally{ FB=db; state.events=evs; state.meetings=mts; }
+}
 function batchView(){
   const b=state.batch; if(!b||b.single) return;
   b.pend=b.pend||{};
@@ -1161,8 +1150,9 @@ function batchView(){
     const x=b.pend[id], mt=state.meetings[id];
     if(!mt||(x.drop&&mt.status!=='confirmed')){ b.pend={...b.pend}; delete b.pend[id]; continue; }     // 그 사이 지워졌거나 이미 내려졌다
     if(x.drop){ delete placed[id]; continue; }
-    if(b.week===x.wk||(b.week>x.wk&&recurKey(mt)&&pzRuns(id,b.week,x))) placed[id]={s:toWeek(x.s,x.wk,b.week),e:toWeek(x.e,x.wk,b.week),pend:true};
-    else if(!recurKey(mt)||b.week>x.wk) delete placed[id];      // 한 번만 하는 미팅은 옮긴 주에만, 반복은 새 자리로 열리는 주에만 있다
+    if(b.week<x.wk&&mt.status!=='confirmed') continue;         // 아직 시작 전인 주
+    const was=placed[id], at=b.week===x.wk?{s:x.s,e:x.e}:recurKey(mt)?pzLater(id,b.week,x):null;      // 한 번만 하는 미팅은 옮긴 주에만 있다
+    if(at) placed[id]={...at,...(b.week!==x.wk&&was&&was.s===at.s&&was.e===at.e?{}:{pend:true})}; else delete placed[id];      // pend: 적용하면 달라지는 자리
   }
   b.placed=placed;
   if(b.pick&&!state.meetings[b.pick]) b.pick=null;
@@ -1171,7 +1161,7 @@ function batchView(){
 function pzPut(id,s,e,keep){
   const b=state.batch, mt=state.meetings[id]; if(!b||!mt) return;
   let wk=mondayOf(fmtDate(new Date(s))); if(keep){ const w=b.pend[id].wk; s=toWeek(s,wk,w); e=toWeek(e,wk,w); wk=w; }
-  const sd=(wk===b.week?b.seed:pzSeed(wk))[id], pend={...b.pend};
+  const sd=pzSeat(id,wk), pend={...b.pend};
   if(mt.status==='confirmed'&&sd&&!sd.off&&sd.s===s&&sd.e===e) delete pend[id];         // 원래 자리로 돌아왔다
   else pend[id]={s,e,wk};
   b.pend=pend;
@@ -1316,8 +1306,8 @@ function solveBatch(items,mode,fixed=[]){
   if(dfs(0)) return {chosen:chosen.slice(),failed:[]};
   return g;                                             // 전부는 안 들어간다 — 되는 만큼 보여준다
 }
-/* 아직 놓을 것이 남은 블록 — 뒤 주부터 시작하기로 놓아 둔 것과, 다른 주에 이미 잡힌 한 번짜리 미팅은 빼고 */
-const pzLeft=id=>{ const b=state.batch, mt=state.meetings[id], x=b.pend?.[id]; return !b.placed[id]&&!x?.s&&(!!x?.drop||mt.status!=='confirmed'||(!!recurKey(mt)&&pzRuns(id,b.week))); };
+/* 아직 놓을 것이 남은 블록 — 시간이 정해진 미팅은 이 주에 없어도 남은 것이 아니다 */
+const pzLeft=id=>{ const b=state.batch, x=b.pend?.[id]; return !b.placed[id]&&!x?.s&&(!!x?.drop||state.meetings[id].status!=='confirmed'); };
 /* 아직 안 놓인 블록들을 자동으로 채운다 — 이미 놓인 블록은 고정 제약 */
 function autoPlace(){
   const b=state.batch; if(!b) return;
@@ -1390,11 +1380,19 @@ function evBatch(){
 /* 회차를 어느 주(월요일)까지 만들어 뒀나 */
 function filledWeek(mtid){
   const p=rgPattern(mtid); if(!p) return '';
-  const F=state.meetings[mtid]?.recurrence?.filledUntil||occurrencesOf(mtid).reduce((m,id)=>{const ev=state.events[id], d=ev.moved&&ev.seriesDate||fmtDate(new Date(Number(ev.start))); return d>m?d:m;},'');
+  const F=state.meetings[mtid]?.recurrence?.filledUntil||occurrencesOf(mtid).reduce((m,id)=>{const ev=state.events[id], d=ev.extra?'':ev.moved&&ev.seriesDate||fmtDate(new Date(Number(ev.start))); return d>m?d:m;},'');
   if(!F) return '';
   const lim=dayMs(F)+DAY-1, step=p.step*7*DAY; let t=dayMs(p.wk)+p.off;
   while(t+step<=lim) t+=step; while(t>lim) t-=step;
   return mondayOf(fmtDate(new Date(t)));
+}
+/* 매주 자리를 ws 주부터로 당길 때 어느 주 앞까지 새로 채우나 — 아직 시작 전인 미팅의 시작하던 주(ms), 아니면 0.
+   시작하던 주 = 확정한 주와 첫 회차의 주 가운데 늦은 쪽. 남은 첫 회차가 그 뒤면 앞의 회차를 지운 것이므로 되살리지 않는다.
+   뒤 주부터 자리를 바꾼 적이 있으면 첫 회차가 더 앞에 있다 */
+function startWeek(mtid,ws){
+  const reg=occurrencesOf(mtid).map(id=>state.events[id]).filter(ev=>!ev.extra).map(ev=>dayMs(occWk(ev))), later=reg.filter(w=>w>ws); if(!later.length) return 0;
+  const first=Math.min(...later), cw=Math.max(dayMs(mondayOf(fmtDate(new Date(Number(state.meetings[mtid].confirmedStart)||0)))),Math.min(...reg));
+  return first===cw||(first<cw&&!reg.some(w=>w<ws))?first:0;
 }
 /* 매주 자리 바꾸기 — [s,e)가 든 주부터 남은 회차를 같은 요일·시각으로 옮긴다. 그 전 주와 지난 회차는 그대로.
    지우고 새로 만들지 않고 제자리에서 시각만 바꾼다. 그래서 취소해 둔 주는 취소인 채로 자리만 옮기고,
@@ -1406,7 +1404,7 @@ function retimeSeries(mtid,s,e,evid){
   const mt=state.meetings[mtid]; if(!mt) return {n:0,kept:0};
   const rk=recurKey(mt), step=rk==='w2'?2:1, W=7*DAY, ws=dayMs(mondayOf(fmtDate(new Date(s)))), dur=e-s, now=Date.now(), T=evBatch();
   const evs=occurrencesOf(mtid).map(id=>({id,ev:state.events[id],st:Number(state.events[id].start)}));
-  const wkOf=ms=>dayMs(mondayOf(fmtDate(new Date(ms)))), filled=filledWeek(mtid);
+  const wkOf=ms=>dayMs(mondayOf(fmtDate(new Date(ms)))), filled=filledWeek(mtid), lead=startWeek(mtid,ws);
   const inWk=o=>dayMs(occWk(o.ev))===ws, here=evs.filter(o=>inWk(o)&&o.st>=now&&!o.ev.extra);
   /* 끌던 회차가 이 주 것일 때만 그것을 옮긴다. 다른 주에서 끌어왔거나 한 번 더 잡은 회차를 끌었으면 이 주의 원래 회차를 옮겨야 한 주에 둘이 되거나 빠지는 주가 없다 (격주를 쉬는 주로 넘긴 경우만 끌어온다) */
   const src=evs.find(o=>o.id===evid);
@@ -1433,8 +1431,7 @@ function retimeSeries(mtid,s,e,evid){
       at[k]=o; T.set(o.id,{start:ns,end:ns+nl,seriesDate:fmtDate(new Date(ns))}); n++;
     });
     /* 아직 시작 전인 미팅을 더 앞 주로 당겼으면 그 사이 주도 만든다. 예전에 했던 기록이나 더한 회차가 앞에 있어도 */
-    /* 시작하던 주 = 확정한 주와 첫 회차의 주 가운데 늦은 쪽. 남은 첫 회차가 그 주 것이 아니면 앞의 회차를 지운 것이므로 되살리지 않는다 */
-    const later=reg.filter(w=>w>ws), cw=Math.max(wkOf(Number(mt.confirmedStart)||0),...(reg.length?[Math.min(...reg)]:[])), to=(!head||head.ev.extra)&&later.length&&ws<cw&&Math.min(...later)===cw?cw:0;
+    const to=!head||head.ev.extra?lead:0;
     const fill=ns=>{ if(ns<=until){ T.add(genId('ev'),occEvent(mt,mtid,ns,ns+dur)); n++; } };
     for(let ns=s+step*W;wkOf(ns)<to;ns+=step*W) fill(ns);
     if(hole&&ws+hole*W>=to) fill(s+hole*W);
@@ -1450,10 +1447,14 @@ function putMeeting(mtid,v){ state.meetings[mtid]={...state.meetings[mtid],...v}
 const weekFrom=wk=>{ const td=mondayOf(fmtDate(new Date())); return wk===td?'이번 주부터':wk===addDays(td,7)?'다음 주부터':`${mdLabel(wk)} 주부터`; };      // 보드에서 고르는 시작 주
 const fromWeek=ms=>{ const m=mondayOf(fmtDate(new Date(ms))); return m===mondayOf(fmtDate(new Date()))?'이번 주부터':`${mdLabel(m)} 주부터`; };
 const slotLabel=(s,e)=>`${WD[new Date(s).getDay()]} ${hm(s)}~${hm(e)}`;
+/* 이미 한 회차를 끌어 매주 자리를 바꾸면 — 그 기록은 두고, 보드에 놓을 때처럼 다음 회차부터 바뀐다. 얼마나(ms) 뒤인지 */
+const pastShift=(mtid,evid,s)=>Number(state.events[evid]?.start)<Date.now()?pzSkip([[mtid,s]])*7*DAY:0;
 function moveSeriesFrom(mtid,evid,s,e){
-  const mt=state.meetings[mtid]; if(!mt||!state.events[evid]) return;
+  const mt=state.meetings[mtid]; if(!mt||!state.events[evid]){ toast('그 사이 지워진 회차입니다'); return; }
+  const d=pastShift(mtid,evid,s); s+=d; e+=d; if(Number(state.events[evid].start)<Date.now()) evid=null;
+  const u=pastEnd(mt,s); if(u){ toast(`${mdLabel(u)}에 끝나는 미팅이라 남은 회차가 없습니다`); return; }
   const keep=seriesUndo([mtid]), r=retimeSeries(mtid,s,e,evid);
-  toast(`${mt.title} 미팅을 ${fromWeek(s)} ${recurKey(mt)==='w2'?'격주':'매주'} ${slotLabel(s,e)}로 옮겼습니다${r.kept?` · 따로 옮겨 둔 ${r.kept}개는 그대로`:''}`,
+  toast(`${mt.title} 미팅을 ${fromWeek(s)} ${RECUR_LABEL[recurKey(mt)]||''} ${slotLabel(s,e)}로 옮겼습니다${r.kept?` · 따로 옮겨 둔 ${r.kept}개는 그대로`:''}`,
     {undo:keep(),ms:9000});
 }
 /* ---- 자리 바꾸기 ---- */
@@ -1497,9 +1498,10 @@ function pzSwapPlan(a,b){
 /* 옮기는 중 다른 일정에 놓으면 두 회차의 시간을 맞바꾼다. '매주'로 골라 두었으면 두 미팅의 매주 자리를 */
 function pzSwap(targetEvid){
   const sg=state.batch?.single; if(!sg||sg.mode!=='move'||targetEvid===sg.evid) return;
+  if(!state.events[sg.evid]||!state.events[targetEvid]){ endSingle(); toast('그 사이 지워진 회차입니다'); render(); return; }
   const plan=swapPlan(sg.evid,targetEvid);
   if(plan.why){ toast(`바꿀 수 없습니다. ${plan.why}`); return; }
-  if(sg.scope==='series'&&canSwapSeries(sg.evid,targetEvid,plan)) swapSeriesFrom(sg.evid,targetEvid,plan); else swapOccurrence(sg.evid,targetEvid,plan);
+  const all=sg.scope==='series'; if(all&&canSwapSeries(sg.evid,targetEvid,plan)) swapSeriesFrom(sg.evid,targetEvid,plan); else swapOccurrence(sg.evid,targetEvid,plan,all);
   endSingle(); render();
 }
 /* ---- 이 주 회차 정리 — 학회 주간처럼 한 주를 통째로 손볼 때 ---- */
@@ -1685,7 +1687,7 @@ function rgWeeks(mtid,sid){
       else{ s=ws+pat.off; e=s+pat.dur; const ds=fmtDate(new Date(s)); if(!mine(ds)) return null;     // 학기 첫 주·마지막 주인데 요일이 학기 밖
         /* 이미 회차를 만들어 둔 기간인데 없다 — 지운 주나, 이 학기 안에서 끝나는 미팅의 종료일 뒤. 발표자가 남아 있으면 줄은 그대로 두고 표시만 한다.
            지난 학기에 끝난 미팅이면 이 학기 순서를 미리 짤 수 있게 둔다 */
-        const mt=state.meetings[mtid]; if(mt.status==='confirmed'&&(untilOf(mt)>=sem.startDate||(mt.recurrence?.filledUntil||'')>=ds)){ if(who) lost=e>Date.now(); else kind='gone'; } }
+        const mt=state.meetings[mtid]; if(mt.status==='confirmed'&&(untilOf(mt)>=sem.startDate||(mt.recurrence?.filledUntil||'')>=ds)){ if(who) lost=e>Date.now()||occ.some(o=>o.wk<wk); else kind='gone'; } }
     }
     const slots=rgSlots(node,per);
     return {wk,no,s,e,kind,off:kind==='cancelled'||kind==='none'||kind==='gone'||!!node.skip,skip:!!node.skip,...(lost&&!node.skip?{lost}:{}),...(brk?{brk:true}:{}),
@@ -1826,12 +1828,15 @@ function rgPlan(mtid,sid,reset,roster){
   return out;
 }
 function rgFill(mtid,sid,opts={}){
-  const roster=rgEnsureRoster(mtid), keep=rgKeep(mtid);
+  const roster=rgRoster(mtid), rg=rgOf(mtid), first=!rg.roster&&roster.length?Object.fromEntries(roster.map((m,i)=>[m,i+1])):null, keep=rgKeep(mtid);
   if(!roster.length){ toast('발표자 명단이 비어 있습니다. 왼쪽 명단 편집에서 사람을 켜 주세요'); return 0; }
   const {upd,made,target}=rgPlan(mtid,sid,!!opts.reset,roster);
   if(!target.length){ toast('채울 주가 없습니다'); return 0; }
   if(!made&&!opts.reset){ toast(rgSplit(mtid)?'채울 사람이 없습니다. Senior와 Junior 명단을 확인하세요':'빈 자리가 없습니다'); return 0; }
-  rgUpdate(mtid,upd); const undo=keep();
+  if(Object.keys(upd).every(p=>same(p.split('/').reduce((o,k)=>o?.[k],rg),upd[p]))){ toast('이미 이 순서입니다'); return 0; }
+  rgUpdate(mtid,{...upd,...(first?{roster:first}:{})}); const back=keep();
+  /* 이때 처음 저장한 명단은 되돌릴 때 같이 거둔다 — 남아 있으면 나중에 넣은 참여자가 순서에 저절로 들어가지 않는다 */
+  const undo=back&&(()=>{ if(back()===false) return false; if(first&&same(rgOf(mtid).roster,first)) rgUpdate(mtid,{roster:null}); render(); });
   if(!opts.quiet) toast(opts.reset?`앞으로 ${target.length}주를 처음부터 다시 짰습니다`:`빈 자리 ${made}개를 채웠습니다`,undo?{undo}:{});
   return made;
 }
@@ -1938,8 +1943,8 @@ function rgUnskip(mtid,sid,wk,quiet,only){
   }
   ['skip','pushed','spill'].forEach(f=>upd[`weeks/${wk}/${f}`]=null);
   const revive=w.kind==='cancelled'?(only?[only]:w.evs.slice()):[], ev=only&&state.events[only];      // only — 시간표에서 그 회차만
-  rgUpdate(mtid,upd); revive.forEach(id=>setOccCancel(id,false,true));
-  const back=keep(k=>chain[chain.indexOf(k)+1]), undo=()=>{ if(back?.()===false) return false; revive.forEach(id=>setOccCancel(id,true,true)); }, note=pull?'발표자를 한 주씩 당겼습니다':w.all.length?'':'발표자는 비어 있습니다';
+  rgUpdate(mtid,upd); const adds=revive.map(id=>setOccCancel(id,false,true));
+  const back=keep(k=>chain[chain.indexOf(k)+1]), undo=()=>{ if(back?.()===false) return false; revive.forEach((id,i)=>setOccCancel(id,true,true,adds[i])); }, note=pull?'발표자를 한 주씩 당겼습니다':w.all.length?'':'발표자는 비어 있습니다';
   if(!quiet) toast(`${rgWhen(ev?{...w,s:Number(ev.start)}:w)}을 다시 진행합니다${note?`. ${note}`:''}`,{ms:10000,undo});
   return {undo,note};
 }
@@ -2157,13 +2162,17 @@ function saveMeetingDraft(){
     recurrence:recSame?prev.recurrence||null:rk?{freq:'weekly',interval:rk==='w2'?2:1,until:open?null:until,open,
       ...(prev?.recurrence?.filledUntil?{filledUntil:prev.recurrence.filledUntil}:{})}:null,
     ...(prev?{}:{status:'planning',ts:Date.now()})};           // 이미 있는 미팅의 확정 여부는 건드리지 않는다
+  if(prev&&same(recOf(prev),recOf(obj))&&['title','type','participants','leads','durationMin','projectId','location','description'].every(k=>same((k==='leads'?leadMap(prev):k==='durationMin'?Number(prev[k])||60:prev[k])||null,obj[k]||null))){
+    state.mtDraft=null; state.keep=null; toast('바뀐 것이 없습니다'); render(); return;
+  }
   const plan=prev?.status==='confirmed'?seriesPlan(id,obj):null;
   const save=()=>{
+    if(prev&&!state.meetings[id]){ toast('그 사이 지워진 미팅입니다'); state.mtDraft=null; state.keep=null; render(); return; }
     const x0=boardOf()?.pend?.[id], keep=prev?seriesUndo([id],l=>{ const bb=boardOf(); if(!bb) return; if(x0&&l.length) bb.pend={...bb.pend,[id]:x0}; if(bb===state.batch) batchView(); }):null, was=prev?clone({...prev,leads:leadMap(prev)}):null;
     state.meetings[id]={...(prev||{}),...obj}; FB.update(R('meetings/'+id),obj).catch(wErr);
     const n=plan?syncSeries(id,obj,plan,was):0;
     state.mtDraft=null; state.keep=null;
-    batchKeep(id);         // 보드에서 하던 배치는 그대로 두고 새 미팅만 집어 준다
+    const kept=batchKeep(id,!!prev&&Number(prev.durationMin||60)!==obj.durationMin);         // 보드에서 하던 배치는 그대로 두고 새 미팅만 집어 준다
     if(!prev){
       state.mtView='board'; if(state.tab!=='meetings'){ if(state.batch?.single) endSingle(); state.tab='meetings'; state.calPick=null; }
       if(!state.batch) state.batch=initBatch(); state.batch.pick=id;
@@ -2172,7 +2181,7 @@ function saveMeetingDraft(){
         delete state.meetings[id]; FB.remove(R('meetings/'+id)).catch(wErr); if(state.batch?.pick===id) state.batch.pick=null; if(state.batch&&!state.batch.single) batchView(); render(); }});
     }else{
       const out=rgOf(id).roster?rgRoster(id).filter(m=>was.participants?.[m]&&!obj.participants[m]):[];
-      toast(plan?.say?`${title}: ${plan.say}`:n?`${title} 저장했습니다. 앞으로의 회차 ${n}개에도 반영했습니다`:`${title} 저장했습니다`,
+      toast((plan?.say?`${title}: ${plan.say}`:n?`${title} 저장했습니다. 앞으로의 회차 ${n}개에도 반영했습니다`:`${title} 저장했습니다`)+(kept?` · ${kept}`:''),
         {undo:keep(),...(out.length?{ms:12000,more:{label:`발표 명단에서도 ${fewNames(out)} 빼기`,fn:()=>{ const undo=rgDrop(id,out); if(undo) toast(`${fewNames(out)} 님을 발표 명단과 앞으로의 발표에서 뺐습니다`,{undo:()=>{ const r=undo(); render(); return r; }}); render(); }}}:{})});
     }
     render();
@@ -2182,51 +2191,68 @@ function saveMeetingDraft(){
   else save();
 }
 /* 확정된 미팅의 길이·반복을 바꾸면 앞으로의 회차가 어떻게 달라지나 — 쓰지 않고 세기만 한다.
-   len 길이가 바뀔 회차 · cut 없어질 회차 · add 새로 생길 시각 · clash 겹치게 되는 회차 */
+   len 길이가 바뀔 회차 · cut 없어질 회차 · add 새로 생길 시각 · clash 겹치게 되는 회차
+   home 새 반복에서 지금 열리는 주의 회차가 될 것과 그 주의 평소 시각 · to 반복을 바꿨을 때 회차를 어디까지 만들어 두나 */
 function seriesPlan(mtid,obj){
   const mt=state.meetings[mtid], nmt={...mt,...obj}, now=Date.now(), W=7*DAY, dur=obj.durationMin*60000;
   const st=id=>Number(state.events[id].start), len=id=>Number(state.events[id].end)-st(id), wkOf=ms=>dayMs(mondayOf(fmtDate(new Date(ms))));
-  const all=occurrencesOf(mtid), fut=all.filter(id=>st(id)>=now), own=new Set(all), out={dur,len:[],cut:[],add:[],clash:[],lines:[],say:''};
+  const all=occurrencesOf(mtid), fut=all.filter(id=>st(id)>=now), own=new Set(all), out={dur,len:[],cut:[],add:[],home:[],to:'',clash:[],lines:[],say:''};
   /* 지금 가장 흔한 길이인 회차만 — 그 주만 길이를 달리한 회차는 그대로 둔다 */
   if(dur!==(Number(mt.durationMin)||60)*60000&&fut.length){
     const c={}; fut.forEach(id=>c[len(id)]=(c[len(id)]||0)+1); const was=Number(Object.keys(c).sort((a,b)=>c[b]-c[a])[0]);
     if(was!==dur) out.len=fut.filter(id=>len(id)===was);
   }
-  const k0=recurKey(mt), k1=recurKey(nmt), p=rgPattern(mtid);
+  const k0=recurKey(mt), k1=recurKey(nmt), p=rgPattern(mtid), u0=untilOf(mt), u1=untilOf(nmt);
   if(k0!==k1&&p){                                             // 매주 ↔ 격주 ↔ 한 번 — 가장 가까운 회차를 기준으로 다시 센다
-    const base=fut.find(id=>isLive(state.events[id])&&!state.events[id].extra)||fut.find(id=>!state.events[id].extra);
+    const reg=all.filter(id=>!state.events[id].extra), next=reg.filter(id=>st(id)>=now), base=(k1==='w1'?null:next.find(id=>isLive(state.events[id])))||next[0];
     let t=base?wkOf(st(base))+p.off:dayMs(p.wk)+p.off; if(!base) while(t<now) t+=W;
-    const want=new Map([[wkOf(t),t]]), end=k1?dayMs(seriesEndDs(nmt))+DAY-1:0;
-    if(k1) for(let g=0;t+(k1==='w2'?2:1)*W<=end&&g<200;g++){ t+=(k1==='w2'?2:1)*W; want.set(wkOf(t),t); }
-    out.cut=fut.filter(id=>!state.events[id].extra&&!want.has(wkOf(st(id))));
-    want.forEach((ms,w)=>{ if(ms>=now&&!fut.some(id=>!state.events[id].extra&&wkOf(st(id))===w)) out.add.push(ms); });
-  }else if(k1) out.cut=futureBeyond(mtid,seriesEndDs(nmt));
-  const cut=new Set(out.cut); out.len=out.len.filter(id=>!cut.has(id));
+    if(k0==='w2'&&k1==='w1'&&base&&t-W>=now&&reg.length>next.length) t-=W;      // 하던 격주를 매주로 — 쉬는 주였던 다음 주부터
+    /* 새로 열릴 주와 그 시각. 종료일 뒤면 없고, 다 끝난 반복을 '한 번'으로 바꿔도 새로 잡지 않는다 */
+    const want=new Map(), w0=wkOf(t); out.to=k1?u1||[openHorizon(),mt.recurrence?.filledUntil||''].sort()[1]:'';
+    if((k1||base)&&!pastEnd(nmt,t)) for(let g=0,end=k1?dayMs(out.to)+DAY:0;!g||(k1&&t<end&&g<200);t+=(k1==='w2'?2:1)*W,g++) want.set(wkOf(t),t);
+    /* 다른 주로 옮겨 둔 회차가 새로 열릴 주에 혼자 있으면 그 주의 회차가 된다. 원래 주의 것으로 두면 그 주에 또 생겨 한 주에 둘이 된다 */
+    const at=new Map(reg.map(id=>[id,dayMs(occWk(state.events[id]))]));
+    next.forEach(id=>{ const ev=state.events[id], w=wkOf(st(id)); if(!ev.moved||!isLive(ev)||!want.has(w)) return;
+      if(!k1){ if(id===base){ at.set(id,w); out.home.push([id,null]); } }
+      else if(at.get(id)!==w&&!reg.some(o=>o!==id&&at.get(o)===w)){ at.set(id,w); out.home.push([id,want.get(w)]); } });
+    const has=new Set(at.values()), end=u1&&(!u0||u1<u0)?futureBeyond(mtid,u1):[];
+    out.cut=fut.filter(id=>end.includes(id)||(at.has(id)&&(k1?at.get(id)>=w0&&!want.has(at.get(id)):!!base&&id!==base)));
+    want.forEach((ms,w)=>{ if(ms>=now&&!has.has(w)) out.add.push(ms); });
+  }else if(u1&&(!u0||u1<u0)) out.cut=futureBeyond(mtid,u1);      // 종료일을 앞당겼을 때만 — 일부러 종료일 뒤에 둔 회차가 다른 칸을 고쳤다고 지워지지 않게
+  const cut=new Set(out.cut); out.len=out.len.filter(id=>!cut.has(id)); out.home=out.home.filter(([id])=>!cut.has(id));
   const ev=id=>({...state.events[id],participants:obj.participants,location:obj.location});
   const why=(e,s,l)=>slotWhy(e,s,s+l,[...own]);
   out.len.forEach(id=>{ if(isLive(state.events[id])&&dur>len(id)){ const w=why(ev(id),st(id),dur); if(w&&!why(ev(id),st(id),len(id))) out.clash.push([st(id),w]); } });
   out.add.forEach(s=>{ const w=why({...obj},s,dur); if(w) out.clash.push([s,w]); });
-  if(out.cut.length) out.lines.push(k0!==k1?(k1?`${mdLabel(fmtDate(new Date([...out.cut].map(st).sort((a,b)=>a-b)[0])))} 회차부터 한 주씩 건너뜁니다.`:'가장 가까운 회차 하나만 남습니다.'):`${mdLabel(obj.recurrence.until)} 뒤에 잡혀 있던 회차입니다.`);
-  if(out.clash.length) out.lines.push('겹치는 회차: '+out.clash.slice(0,3).map(([s,w])=>`${mdLabel(fmtDate(new Date(s)))} ${w}`).join(', ')+(out.clash.length>3?` 외 ${out.clash.length-3}개`:''));
-  out.say=[out.len.length?`앞으로의 회차 ${out.len.length}개를 ${obj.durationMin}분으로 바꿨습니다`:'',out.cut.length?`회차 ${out.cut.length}개를 지웠습니다`:'',out.add.length?`회차 ${out.add.length}개를 더했습니다`:''].filter(Boolean).join(' · ');
+  const md=ms=>mdLabel(fmtDate(new Date(ms))), late=out.cut.filter(id=>pastEnd(nmt,st(id))), skip=out.cut.filter(id=>!late.includes(id));
+  if(skip.length) out.lines.push(!k1?'가장 가까운 회차 하나만 남습니다.':k1==='w2'?`${md(Math.min(...skip.map(st)))} 회차부터 한 주씩 건너뜁니다.`:'새 반복에 맞지 않는 회차입니다.');
+  if(late.length) out.lines.push(`${skip.length?`그중 ${late.length}개는 `:''}${mdLabel(u1)} 뒤에 잡혀 있던 회차입니다.`);
+  if(out.clash.length) out.lines.push('겹치는 회차: '+out.clash.slice(0,3).map(([s,w])=>`${md(s)} ${w}`).join(', ')+(out.clash.length>3?` 외 ${out.clash.length-3}개`:''));
+  out.say=[out.len.length?`앞으로의 회차 ${out.len.length}개를 ${obj.durationMin}분으로 바꿨습니다`:'',out.cut.length?`회차 ${out.cut.length}개를 지웠습니다`:'',out.add.length?`회차 ${out.add.length}개를 더했습니다`:'',
+    out.cut.length&&!out.add.length&&all.every(id=>cut.has(id)||state.events[id].extra)?'남은 회차가 없어 시간표에서 내렸습니다':''].filter(Boolean).join(' · ');
   return out;
 }
 /* 미팅을 만들거나 고친 뒤에도 보드에 놓던 것(아직 적용 안 한 것 포함)은 그대로 둔다 */
-function batchKeep(mtid){
-  const b=boardOf(), mt=state.meetings[mtid]; if(!b||!mt) return;
-  const x=b.pend?.[mtid], dur=(Number(mt.durationMin)||60)*60000;
-  if(x?.s&&x.e-x.s!==dur) b.pend={...b.pend,[mtid]:{...x,e:x.s+dur}};
-  if(b!==state.batch) return;      // 시간표에서 회차를 고치는 중 — 보드는 돌아갈 때 다시 그린다
+function batchKeep(mtid,len){
+  const b=boardOf(), mt=state.meetings[mtid]; if(!b||!mt) return '';
+  const x=b.pend?.[mtid], dur=(Number(mt.durationMin)||60)*60000, u=x?.s?pastEnd(mt,x.s):''; let say='';
+  if(u){ const pend={...b.pend}; delete pend[mtid]; b.pend=pend; say=`놓아 둔 자리는 ${mdLabel(u)} 뒤라 뺐습니다`; }
+  else if(len&&x?.s&&x.e-x.s!==dur) b.pend={...b.pend,[mtid]:{...x,e:x.s+dur}};      // 이번에 길이를 고쳤을 때만 — 보드에서 바꿔 둔 길이가 이름만 고쳤다고 사라지지 않게
+  if(b!==state.batch) return say;      // 시간표에서 회차를 고치는 중 — 보드는 돌아갈 때 다시 그린다
   batchView();
   /* 길이나 참여자가 바뀌어 그 자리에 더는 안 들어가면 내려놓는다 — 확정된 미팅은 원래 자리 그대로 둔다 */
-  const pl=b.placed[mtid]; if(x?.s&&pl?.pend&&mt.status!=='confirmed'&&pzWhy(mtid,pl.s,pl.e)) pzRevert(mtid);
+  const pl=b.placed[mtid], why=x?.s&&!u&&pl?.pend&&mt.status!=='confirmed'?pzWhy(mtid,pl.s,pl.e):'';
+  if(why){ pzRevert(mtid); say=`놓아 둔 자리에서 내렸습니다(${why})`; }
+  return say;
 }
 /* 블록 길이 — 아직 시간이 없는 미팅은 바로 저장하고(되돌리는 함수를 돌려준다), 확정된 미팅은 적용을 누를 때 앞으로의 회차와 함께 바꾼다 */
 function pzLen(id,n){
   const b=state.batch, mt=state.meetings[id]; if(!b||b.single||!mt) return null;
-  const pl=b.placed[id], on=mt.status==='confirmed', back=on||Number(mt.durationMin)===n?null:putPart('meetings',id,{durationMin:n}); b.pick=id;
-  if(!pl) return back;
-  if(!on&&pzWhy(id,pl.s,pl.s+n*60000)){ pzRevert(id); toast(`${n}분은 그 자리에 안 들어가서 블록을 내렸습니다. 초록 자리에 다시 놓아 주세요`); return back; }
+  const pl=b.placed[id], x=b.pend?.[id], on=mt.status==='confirmed', back=on||Number(mt.durationMin)===n?null:putPart('meetings',id,{durationMin:n}); b.pick=id;
+  /* 뒤 주부터 놓아 둔 것이면 시작 주와 시각은 그대로 두고 그 길이만 */
+  if(x?.s&&(!pl||x.wk>b.week)){ pzPut(id,x.s,x.s+n*60000); if(on) toast(`${mt.title} 미팅은 ${weekFrom(x.wk)} ${n}분입니다`); return back; }
+  if(!pl){ if(on) toast('이 주에 놓은 뒤에 길이를 바꿀 수 있습니다'); return back; }
+  const why=on?'':pzWhy(id,pl.s,pl.s+n*60000); if(why){ pzRevert(id); toast(why==='지난 시간'?'놓아 둔 시각이 이미 지나서 블록을 내렸습니다':`${n}분으로는 그 자리에 둘 수 없어 블록을 내렸습니다. ${why}`); return back; }
   /* 이 주만 다른 자리거나 쉬는 주, 이미 지난 주면 — 그 자리가 매주 자리가 되지 않게, 매주 자리 그대로인 첫 주부터 */
   const pt=on&&recurKey(mt)&&!b.pend?.[id]?.s?rgPattern(id):null;
   if(pt&&(pl.off||pl.s<Date.now()||pl.s!==dayMs(b.week)+pt.off)){
@@ -2316,22 +2342,27 @@ function pendClash(id){
    was(고치기 전 미팅)를 주면 달라진 칸만 — 그 회차에만 부른 사람, 그 회차만 바꾼 장소는 남는다 */
 function syncSeries(mtid,obj,plan,was){
   const now=Date.now(), ids=occurrencesOf(mtid), mt=state.meetings[mtid], T=evBatch(); if(!ids.length) return 0;
-  const endDs=recurKey(mt)?seriesEndDs(mt):'', cut=new Set(plan?plan.cut:recurKey(mt)?futureBeyond(mtid,endDs):[]), len=new Set(plan?.len||[]); let n=0;
+  const endDs=recurKey(mt)?seriesEndDs(mt):'', cut=new Set(plan?.cut||[]), len=new Set(plan?.len||[]), home=new Map(plan?.home||[]); let n=0;
   ids.forEach(evid=>{
-    const s=Number(state.events[evid].start); if(s<now) return;
+    const ev=state.events[evid], s=Number(ev.start); if(s<now) return;
     if(cut.has(evid)){ T.del(evid); return; }
-    const ev=state.events[evid], v=was?{}:{title:obj.title,type:obj.type,participants:obj.participants,leads:obj.leads||{},leadId:null,projectId:obj.projectId,location:obj.location};
-    if(was) Object.assign(v,mtChange(ev,was,obj));
-    if(len.has(evid)){ v.end=s+plan.dur; if(ev.home) v.home={start:Number(ev.home.start),end:Number(ev.home.start)+plan.dur}; } if(!Object.keys(v).length) return;
+    const v=was?mtChange(ev,was,obj):{title:obj.title,type:obj.type,participants:obj.participants,leads:obj.leads||{},leadId:null,projectId:obj.projectId,location:obj.location};
+    if(len.has(evid)){ v.end=s+plan.dur; if(ev.home) v.home={start:Number(ev.home.start),end:Number(ev.home.start)+plan.dur}; }
+    if(home.has(evid)){ const h=home.get(evid), on=h==null||(h===s&&(v.end||Number(ev.end))-s===plan.dur); Object.assign(v,{seriesDate:fmtDate(new Date(h??s)),moved:on?null:true,home:on?null:{start:h,end:h+plan.dur}}); }
+    if(!Object.keys(v).length) return;
     T.set(evid,v); n++;
   });
   plan?.add.forEach(t=>T.add(genId('ev'),occEvent(mt,mtid,t,t+plan.dur)));
   T.send();
+  /* 종료일을 첫 회차보다 앞으로 당겨 정규 회차가 하나도 안 남았으면 시간 없는 블록으로 */
+  if(cut.size&&occurrencesOf(mtid).every(id=>state.events[id].extra)){ putMeeting(mtid,{status:'planning',confirmedEventId:null,confirmedStart:null,confirmedEnd:null}); markFilled(mtid,null); return n; }
   if(plan?.len.length&&mt.confirmedStart) putMeeting(mtid,{confirmedEnd:Number(mt.confirmedStart)+plan.dur});
   if(!recurKey(mt)) return n;
-  if(plan?.add.length||cut.size||(mt.recurrence.filledUntil||'')>endDs) markFilled(mtid,endDs);
+  /* '계속'이면 만들어 둔 데를 앞당기지 않는다 — 그 사이에 지운 주가 되살아난다. 종료일이 있던 미팅은 그 종료일까지만 만들어 뒀다 */
+  const F=mt.recurrence.filledUntil||'', u=[untilOf(was),untilOf(mt)].filter(Boolean).sort()[0]||'';
+  if(plan?.to) markFilled(mtid,plan.to); else if(u&&F>u) markFilled(mtid,u);
   /* 늘렸거나 '계속'으로 바꿨으면 모자란 회차를 이어서 만든다 */
-  return n+fillSeries(mtid,endDs);
+  return n+fillSeries(mtid,endDs,true);
 }
 /* 종료일 뒤에 있는, 아직 오지 않은 회차 */
 function futureBeyond(mtid,endDs){
@@ -2341,8 +2372,10 @@ function futureBeyond(mtid,endDs){
 }
 function deleteMeeting(mtid){
   const mt=state.meetings[mtid]; if(!mt) return;
-  const ids=occurrencesOf(mtid), past=ids.filter(id=>Number(state.events[id].start)<Date.now()).length, rot=state.rotations?.[mtid];
+  let ids=occurrencesOf(mtid), rot=state.rotations?.[mtid]; const past=ids.filter(id=>Number(state.events[id].start)<Date.now()).length;
   const run=()=>{
+    if(!state.meetings[mtid]){ toast('그 사이 지워진 미팅입니다'); render(); return; }
+    ids=occurrencesOf(mtid); rot=state.rotations?.[mtid];                                 // 확인 창이 떠 있는 사이 바뀌었을 수 있다
     const snap=snapSeries(mtid), r=rot?clone(rot):null, x0=boardOf()?.pend?.[mtid], T=evBatch(); ids.forEach(id=>T.del(id)); T.send();
     delete state.meetings[mtid]; FB.remove(R('meetings/'+mtid)).catch(wErr);
     if(rot){ delete state.rotations[mtid]; FB.remove(R('rotations/'+mtid)).catch(wErr); }   // 리딩 그룹 발표 순서도
@@ -2379,9 +2412,9 @@ function markFilled(mtid,ds){
 }
 /* 반복 회차를 toDs까지 이어 만든다. 요일·시각은 마지막 '정규' 회차 기준이다
    (그 주만 옮긴 회차·그 주에 추가한 회차의 시간이 이후로 번지지 않게).
-   이미 만든 범위(filledUntil, 없으면 마지막 회차 날짜) 뒤만 채운다.
+   이미 만든 범위(filledUntil, 없으면 마지막 정규 회차 날짜) 뒤만 채운다. ahead면 지금 뒤만 — 끝났던 미팅을 다시 이을 때 지난 주에 하지도 않은 회차가 생기지 않게.
    새 회차 id는 '미팅id_날짜'로 정해서 두 브라우저가 동시에 채워도 같은 키에 같은 값이 써진다. */
-function fillSeries(mtid,toDs){
+function fillSeries(mtid,toDs,ahead){
   const mt=state.meetings[mtid], rk=recurKey(mt);
   if(!rk||mt.status!=='confirmed'||!toDs) return 0;
   const ids=occurrencesOf(mtid);
@@ -2392,14 +2425,14 @@ function fillSeries(mtid,toDs){
   if(anc){ s0=Number(anc.start); dur=Number(anc.end)-s0; }
   else if(mt.confirmedStart){ s0=Number(mt.confirmedStart); dur=Number(mt.confirmedEnd)-s0; }
   else return 0;
-  const lastDs=evs.reduce((m,ev)=>{const d=ev.seriesDate||fmtDate(new Date(Number(ev.start)));return d>m?d:m;},'');
+  const lastDs=evs.filter(ev=>!ev.extra).reduce((m,ev)=>{const d=ev.seriesDate||fmtDate(new Date(Number(ev.start)));return d>m?d:m;},'');
   const filled=mt.recurrence.filledUntil||lastDs||fmtDate(new Date(s0));
   if(filled>=toDs) return 0;
   const step=recurStepDays(rk)*86400000;
   const after=Math.max(new Date(filled+'T23:59:59').getTime(),s0);
   const endMs=new Date(toDs+'T23:59:59').getTime();
   const T=evBatch(), has=new Set(evs.filter(ev=>!ev.extra).map(occWk)); let t=s0, made=0, guard=0;
-  while(t<=after) t+=step;
+  while(t<=after||(ahead&&t<Date.now())) t+=step;
   for(;t<=endMs&&guard<200;t+=step,guard++){
     const id=`ev_${mtid}_${fmtDate(new Date(t)).replace(/-/g,'')}`;
     if(state.events[id]||has.has(mondayOf(fmtDate(new Date(t))))) continue;
@@ -2430,10 +2463,10 @@ function openAllSeries(){
     const keep=seriesUndo(ids);
     ids.forEach(id=>{
       const mt=state.meetings[id];
-      const rec={...mt.recurrence,until:null,open:true};
+      const F=mt.recurrence.filledUntil, u=untilOf(mt), rec={...mt.recurrence,until:null,open:true,...(F&&F>u?{filledUntil:u}:{})};
       state.meetings[id]={...mt,recurrence:rec};
       FB.update(R('meetings/'+id),{recurrence:rec}).catch(wErr);
-      made+=fillSeries(id,openHorizon());
+      made+=fillSeries(id,openHorizon(),true);
     });
     toast(`반복 미팅 ${ids.length}개의 종료일을 없앴습니다${made?` · 회차 ${made}개 추가`:''}`,{undo:keep()});
     done=ids.length; render();
@@ -2453,13 +2486,14 @@ function seriesStarts(firstMs,mt){
 }
 function confirmMeeting(mtid,s,e,silent){
   const mt=state.meetings[mtid]; if(!mt) return;
-  const dur=e-s;
-  const starts=seriesStarts(s,mt), T=evBatch();
+  /* 내렸다가 다시 놓는 미팅 — 당겨서 이미 한 주에는 또 만들지 않는다 */
+  const dur=e-s, held=new Set(occurrencesOf(mtid).map(id=>state.events[id]).filter(ev=>!ev.extra&&isLive(ev)).map(occWk));
+  const starts=seriesStarts(s,mt).filter((t,i)=>!i||!held.has(mondayOf(fmtDate(new Date(t))))), T=evBatch();
   let first=null;
   starts.forEach(st=>{ const evid=genId('ev'); if(!first) first=evid; T.add(evid,occEvent(mt,mtid,st,st+dur)); });
   T.send();
   putMeeting(mtid,{status:'confirmed',confirmedEventId:first,confirmedStart:starts[0],confirmedEnd:starts[0]+dur});
-  if(isOpenRecur(mt)) markFilled(mtid,seriesEndDs(mt));
+  if(seriesEndDs(mt)) markFilled(mtid,seriesEndDs(mt));      // 종료일이 있어도 적는다 — 옛값이 남아 있으면 나중에 이어 만들 때 그 앞이 비고, 없으면 지운 마지막 회차가 되살아난다
   if(silent) return;
   toast(starts.length>1?`${mt.title} 회차 ${starts.length}개를 시간표에 넣었습니다`:`${mt.title} 미팅을 시간표에 넣었습니다`);
 }
@@ -2472,7 +2506,7 @@ function dropSeries(mtid){
 }
 function unconfirmMeeting(mtid){
   const mt=state.meetings[mtid]; if(!mt) return;
-  const sync=()=>{ if(state.batch&&!state.batch.single) batchView(); }, keep=seriesUndo([mtid],sync), n=dropSeries(mtid);
+  const x0=boardOf()?.pend?.[mtid], sync=l=>{ const b=boardOf(); if(b&&x0&&l?.length) b.pend={...b.pend,[mtid]:x0}; if(b&&b===state.batch) batchView(); }, keep=seriesUndo([mtid],sync), n=dropSeries(mtid);
   sync();
   toast(`${mt.title} 미팅을 시간표에서 내렸습니다${n?`. 앞으로의 회차 ${n}개를 지웠고 지난 기록은 그대로입니다`:''}`,{ms:10000,undo:keep()});
   render();
@@ -2496,7 +2530,7 @@ function undoDiff(was,aft,cur){
     if(!was?.[s]||!aft?.[s]||!cur?.[s]) return;
     const S=o=>Number(o[s]), L=o=>Number(o[e])-S(o), at=S(cur)===S(aft)?S(was):S(cur), len=L(cur)===L(aft)?L(was):L(cur);
     D(s,e); if(at!==S(cur)) d[s]=at; if(at+len!==Number(cur[e])) d[e]=at+len;
-    if(at!==S(was)) D('seriesDate'); if(at!==S(was)||len!==L(was)) D('moved','home'); });      // 제자리로 다 돌아온 게 아니면 '옮김'은 그대로
+    if(at!==S(was)) D('seriesDate'); if(at!==S(was)||len!==L(was)) D('moved','home'); });      // 제자리로 다 돌아온 게 아니면 moved는 그대로
   /* 날짜 묶음(학기 기간, 빠지는 날) — 하나라도 남이 또 바꿨으면 묶음째 그대로 둔다 */
   const days=['allDay','startDate','endDate',...('allDay' in {...was,...aft}?['start','end']:[])];
   if(days.some(k=>k in d)&&days.some(k=>!same(cur?.[k],aft?.[k]))) D(...days);
@@ -2525,8 +2559,9 @@ function snapSeries(mtid){
 function restoreSeries(mtid,snap,aft){
   const mt=state.meetings[mtid]; if(aft?.mt){
     if(!mt) return false;                                                    // 그 사이 지워진 미팅
-    /* 내가 내리거나 반복을 바꾼 것을 누가 벌써 바로잡았다 — 지웠던 회차를 도로 넣으면 한 주에 둘이 된다 */
-    if([o=>o.status,recOf].some(f=>!same(f(snap.mt),f(aft.mt))&&!same(f(mt),f(aft.mt)))) return false;
+    /* 회차를 만들거나 지운 일인데 그 사이 누가 미팅을 확정하거나 내리거나 반복을 바꿨다 — 도로 넣고 빼면 한 주에 둘이 되거나 종료일 뒤에 생긴다 */
+    const made=[...Object.keys(snap.evs),...Object.keys(aft.evs)].some(id=>!snap.evs[id]!==!aft.evs[id]);
+    if([o=>o.status,recOf].some(f=>(made||!same(f(snap.mt),f(aft.mt)))&&!same(f(mt),f(aft.mt)))) return false;
     /* 지웠던 회차가 있는데 그 사이 매주 자리가 옮겨졌다 — 옛 자리로 되살리면 두 자리가 번갈아 나온다 */
     if(Object.keys(snap.evs).some(id=>!aft.evs[id])&&!same(mt.confirmedStart,aft.mt.confirmedStart)) return false;
   }
@@ -2542,7 +2577,9 @@ function restoreSeries(mtid,snap,aft){
   });
   T.send();
   if(!aft?.mt){ state.meetings[mtid]=clone(snap.mt); FB.update(R('meetings'),{[mtid]:clone(snap.mt)}).catch(wErr); return; }
-  const d=undoDiff(snap.mt,aft.mt,mt); if(Object.keys(d).length) putMeeting(mtid,d); else if(!hit&&!same(snap,aft)) return false;
+  /* 회차를 바꾼 일인데 하나도 못 돌려놓았으면, 만들어 둔 날(filledUntil)만 돌아가는 것은 되돌린 것으로 치지 않는다 */
+  const d=undoDiff(snap.mt,aft.mt,mt); if(!hit&&!same(snap.evs,aft.evs)&&same(recOf(snap.mt),recOf(aft.mt))) delete d.recurrence;
+  if(Object.keys(d).length) putMeeting(mtid,d); else if(!hit&&!same(snap,aft)) return false;
 }
 /* 미팅 단위 되돌리기 — 고치기 전에 부르고, 고친 뒤 돌려받은 함수를 한 번 부르면 '되돌리는 함수'가 나온다. then에는 되돌린 미팅들을 준다 */
 function seriesUndo(ids,then){
@@ -2551,7 +2588,8 @@ function seriesUndo(ids,then){
 }
 /* 회차가 속한 주(월요일) — 다른 주로 옮긴 회차는 원래 주. 발표 순서와 짝을 맞출 때도 이것을 쓴다 */
 const occWk=ev=>mondayOf(ev.moved&&ev.seriesDate?ev.seriesDate:fmtDate(new Date(Number(ev.start))));
-/* [s,e)가 이 회차의 평소 자리인가 — 그러면 '옮김' 표시를 떼고, 매주 자리를 옮길 때 같이 움직인다 */
+/* [s,e)가 이 회차의 매주 자리인가 — 그러면 moved를 떼고, 매주 자리를 옮길 때 같이 움직인다.
+   moved는 안에서만 쓴다. 정해진 미팅 시간이 없어 매주 바뀌는 것이 보통이라, 화면에는 '옮김'이나 '원래 몇 시'를 적지 않는다 */
 function atHome(ev,s,e){
   const mtid=ev.seriesId||ev.meetingId, mt=state.meetings[mtid]; if(!mt) return false;
   if(!recurKey(mt)) return true;                                             // 한 번만 하는 미팅에는 평소 자리가 없다 — 옮겨도 '이 주만'이 아니다
@@ -2561,30 +2599,17 @@ function atHome(ev,s,e){
 /* 이 회차의 원래 자리 — 처음 옮길 때 회차에 적어 둔다(home). 매주 자리가 바뀌는 때에는 다른 회차를 보고 짐작할 수 없다. 전에 옮긴 회차에는 없다 */
 const homeOf=ev=>ev.moved?ev.home||null:{start:Number(ev.start),end:Number(ev.end)};
 /* 회차 하나만 옮기기 — 시리즈의 나머지는 그대로 */
+/* 이 회차의 주에 정규 회차가 또 있나 — 옛 자리로 되돌리거나 되살리기 전에 본다. 있으면 한 주에 둘이 된다.
+   ev를 주면 회차가 그 모습일 때, live면 진행하는 것만 센다 */
+const twinOf=(evid,ev=state.events[evid],live)=>{ const m=ev?.seriesId||ev?.meetingId; return !!m&&!ev.extra&&!!recurKey(state.meetings[m])
+  &&occurrencesOf(m).some(k=>{ const o=state.events[k]; return k!==evid&&!o.extra&&(!live||isLive(o))&&occWk(o)===occWk(ev); }); };
 function moveOccurrence(evid,s,e){
-  const ev=state.events[evid]; if(!ev) return;
-  const was=occTimeOf(evid), mtid=ev.seriesId||ev.meetingId, mt=state.meetings[mtid], home=atHome(ev,s,e);
+  const ev=state.events[evid]; if(!ev){ toast('그 사이 지워진 회차입니다'); return; }
+  const was=occTimeOf(evid), mtid=ev.seriesId||ev.meetingId, mt=state.meetings[mtid], rk=recurKey(mt), home=atHome(ev,s,e), had=twinOf(evid), from=rk?s+pastShift(mtid,evid,s):s;      // from: '매주'를 누르면 바뀌기 시작하는 때
   putOccTime(evid,{start:s,end:e,moved:!!mt&&!home});
   const now=occTimeOf(evid);
-  toast(`${ev.title}${recurKey(mt)?' 이 회차만':''} ${whenLabel(s,e)}로 옮겼습니다`,{undo:()=>{ if(!state.events[evid]||!same(occTimeOf(evid),now)) return false; putOccTime(evid,was);render();},
-    ...(mt&&recurKey(mt)&&!home&&!pastEnd(mt,s)?{more:{instead:true,label:`${fromWeek(s)} ${recurKey(mt)==='w2'?'격주':'매주'}`,fn:()=>{putOccTime(evid,was);moveSeriesFrom(mtid,evid,s,e);render();}}}:{})});
-}
-/* 그 주만 옮긴 회차의 평소 자리 — 적어 둔 원래 자리, 없으면 가장 가까운 정규 회차의 요일·시각. 같으면 '' */
-function usualOf(ev){
-  const mtid=ev?.seriesId||ev?.meetingId; if(!ev?.moved||!recurKey(state.meetings[mtid])) return '';
-  let best=ev.home?{o:ev.home}:null; const t=Number(ev.start);
-  if(!best) for(const id in state.events){ const o=state.events[id]; if((o.seriesId||o.meetingId)!==mtid||o.moved||o.extra) continue;
-    const g=Math.abs(Number(o.start)-t); if(!best||g<best.g) best={g,o}; }
-  if(!best) return '';
-  const s=Number(best.o.start), l=`${WD[new Date(s).getDay()]} ${hm(s)}`;
-  return l===`${WD[new Date(t).getDay()]} ${hm(t)}`?'':l;
-}
-/* 다음 정규 회차부터 요일이나 시각이 바뀌는 회차인가 — 맞으면 {from:'1/4 주부터', at:'수 11:20', only:바로 앞 회차와도 다른가}.
-   옮긴 회차가 아니라서 '옮김'은 붙지 않지만, '매주 이 시간'이라고 하면 틀린다 */
-function turnOf(ev){
-  const mtid=ev?.seriesId||ev?.meetingId, t=Number(ev?.start); if(!mtid||ev.moved||ev.extra||!(Number(ev.end)>Date.now())) return null;
-  let nx=null, pv=null; for(const id in state.events){ const o=state.events[id]; if((o.seriesId||o.meetingId)!==mtid||o.moved||o.extra) continue; const s=Number(o.start); if(s>t&&!(nx<=s&&nx)) nx=s; if(s<t&&s>(pv||0)) pv=s; }
-  const at=ms=>`${WD[new Date(ms).getDay()]} ${hm(ms)}`; return nx&&at(nx)!==at(t)?{from:fromWeek(nx),at:at(nx),only:!pv||at(pv)!==at(t)}:null;
+  toast(`${ev.title}${rk?' 이 회차만':''} ${whenLabel(s,e)}로 옮겼습니다`,{undo:()=>{ const c=state.events[evid]; if(!c||!same(occTimeOf(evid),now)||(!had&&twinOf(evid,{...c,...was}))) return false; putOccTime(evid,was);render();},
+    ...(rk&&!home&&!pastEnd(mt,from)?{more:{instead:true,label:`${fromWeek(from)} ${RECUR_LABEL[rk]}`,fn:()=>{putOccTime(evid,was);moveSeriesFrom(mtid,evid,s,e);render();}}}:{})});
 }
 /* 원래 주가 아닌 다른 주로 옮겨 둔 회차인가 */
 const offWeek=ev=>!!ev.moved&&occWk(ev)!==mondayOf(fmtDate(new Date(Number(ev.start))));
@@ -2603,7 +2628,7 @@ function putOccTime(evid,v){
 }
 /* 그 주에 회차 하나 더 (학회 전 몰아서 2~3회 하는 경우) */
 function addOccurrence(mtid,s,e){
-  const mt=state.meetings[mtid]; if(!mt) return;
+  const mt=state.meetings[mtid]; if(!mt){ toast('그 사이 지워진 미팅입니다'); return; }
   const evid=genId('ev'), obj=occEvent(mt,mtid,s,e,{extra:true});
   state.events[evid]=obj;
   FB.set(R('events/'+evid),obj).catch(wErr);
@@ -2611,40 +2636,46 @@ function addOccurrence(mtid,s,e){
     delete state.events[evid]; FB.remove(R('events/'+evid)).catch(wErr); render();}});
 }
 /* 두 일정의 자리를 맞바꾼다 — 각자 길이는 그대로. 이미 옮긴 뒤에도 '매주'로 넓힐 수 있게 알림에 같이 둔다 */
-function swapOccurrence(aid,bid,plan){
+function swapOccurrence(aid,bid,plan,all){
   const a=state.events[aid], b=state.events[bid]; if(!a||!b||aid===bid) return;
   plan=plan||swapPlan(aid,bid); if(plan.why){toast(`바꿀 수 없습니다. ${plan.why}`);return;}
-  const wa=occTimeOf(aid), wb=occTimeOf(bid), back=()=>{putOccTime(aid,wa);putOccTime(bid,wb);}, ser=ev=>!!(ev.seriesId||ev.meetingId);
-  const ma=ser(a)&&!atHome(a,plan.a.s,plan.a.e), mb=ser(b)&&!atHome(b,plan.b.s,plan.b.e);      // 다시 바꿔 제자리로 온 것은 옮긴 회차가 아니다
+  const wa=occTimeOf(aid), wb=occTimeOf(bid), back=()=>{putOccTime(aid,wa);putOccTime(bid,wb);}, idOf=ev=>ev.seriesId||ev.meetingId, mtOf=ev=>state.meetings[idOf(ev)];
+  const ma=!!idOf(a)&&!atHome(a,plan.a.s,plan.a.e), mb=!!idOf(b)&&!atHome(b,plan.b.s,plan.b.e), had=[twinOf(aid),twinOf(bid)];      // 다시 바꿔 제자리로 온 것은 옮긴 회차가 아니다
   putOccTime(aid,{start:plan.a.s,end:plan.a.e,moved:ma}); putOccTime(bid,{start:plan.b.s,end:plan.b.e,moved:mb});
-  const na=occTimeOf(aid), nb=occTimeOf(bid);
-  toast(`${a.title}, ${b.title} 자리를 바꿨습니다`,{undo:()=>{ if(!state.events[aid]||!state.events[bid]||!same(occTimeOf(aid),na)||!same(occTimeOf(bid),nb)) return false; back();render();},
-    ...(canSwapSeries(aid,bid,plan)?{more:{instead:true,label:`${fromWeek(Math.min(plan.a.s,plan.b.s))} 매주`,fn:()=>{back();swapSeriesFrom(aid,bid,plan);render();}}}:{})});
+  const na=occTimeOf(aid), nb=occTimeOf(bid), twin=(id,w,i)=>!had[i]&&twinOf(id,{...state.events[id],...w});
+  const u=all?pastEnd(mtOf(a),plan.a.s)||pastEnd(mtOf(b),plan.b.s):'';      // '매주'로 골랐는데 못 한 까닭
+  toast(`${a.title}, ${b.title} 자리를 ${recurKey(mtOf(a))||recurKey(mtOf(b))?'이 회차만 ':''}바꿨습니다${u?`. ${mdLabel(u)}에 끝나는 미팅이라 그 뒤는 그대로입니다`:''}`,{undo:()=>{ if(!state.events[aid]||!state.events[bid]||!same(occTimeOf(aid),na)||!same(occTimeOf(bid),nb)||twin(aid,wa,0)||twin(bid,wb,1)) return false; back();render();},
+    ...(canSwapSeries(aid,bid,plan)?{more:{instead:true,label:`${fromWeek(Math.min(plan.a.s,plan.b.s))} ${swapEvery(idOf(a),idOf(b))||'계속 이렇게'}`,fn:()=>{back();swapSeriesFrom(aid,bid,plan);render();}}}:{})});
 }
 /* 두 미팅의 매주 자리를 통째로 바꿀 수 있나 — 서로 다른 반복 미팅의, 같은 주 정규 회차끼리만 (주가 다르면 시작하는 주가 어긋나 그 사이에 겹친다) */
+/* 맞바꾸는 두 미팅이 다 매주면 '매주', 다 격주면 '격주'. 섞였으면 빈 말 — 미팅마다 따로 적는다 */
+const swapEvery=(a,b)=>{ const k=recurKey(state.meetings[a]); return k===recurKey(state.meetings[b])?RECUR_LABEL[k]||'':''; };
 function canSwapSeries(aid,bid,plan){
   const a=state.events[aid], b=state.events[bid], ma=a?.seriesId||a?.meetingId, mb=b?.seriesId||b?.meetingId;
-  return !!ma&&!!mb&&ma!==mb&&!a.extra&&!b.extra&&occWk(a)===occWk(b)&&!!recurKey(state.meetings[ma])&&!!recurKey(state.meetings[mb])
+  const wk=o=>mondayOf(fmtDate(new Date(Number(o.start))));
+  return !!ma&&!!mb&&ma!==mb&&!a.extra&&!b.extra&&occWk(a)===occWk(b)&&wk(a)===wk(b)&&!!recurKey(state.meetings[ma])&&!!recurKey(state.meetings[mb])
     &&!(plan&&(pastEnd(state.meetings[ma],plan.a.s)||pastEnd(state.meetings[mb],plan.b.s)));
 }
 function swapSeriesFrom(aid,bid,plan){
-  const a=state.events[aid], b=state.events[bid], ma=a.seriesId||a.meetingId, mb=b.seriesId||b.meetingId, keep=seriesUndo([ma,mb]);
+  const a=state.events[aid], b=state.events[bid]; if(!a||!b) return;
+  const ma=a.seriesId||a.meetingId, mb=b.seriesId||b.meetingId, keep=seriesUndo([ma,mb]), all=swapEvery(ma,mb), one=(o,m,x)=>`${o.title} ${all?'':RECUR_LABEL[recurKey(state.meetings[m])]+' '}${slotLabel(x.s,x.e)}`;
   const k=retimeSeries(ma,plan.a.s,plan.a.e,aid).kept+retimeSeries(mb,plan.b.s,plan.b.e,bid).kept;
-  toast(`${fromWeek(Math.min(plan.a.s,plan.b.s))} 매주 ${a.title}은 ${slotLabel(plan.a.s,plan.a.e)}, ${b.title}은 ${slotLabel(plan.b.s,plan.b.e)}`.replace(/은 /g,' ')+(k?` · 따로 옮겨 둔 ${k}개는 그대로`:''),
-    {ms:10000,undo:keep()});
+  toast(`${fromWeek(Math.min(plan.a.s,plan.b.s))} ${all?all+' ':''}${one(a,ma,plan.a)}, ${one(b,mb,plan.b)}${k?` · 따로 옮겨 둔 ${k}개는 그대로`:''}`,{ms:10000,undo:keep()});
 }
 /* 취소나 다시 진행을 되돌린다 — 그 사이 지워졌거나 누가 다시 바꿨으면 false */
-const occBack=(evid,on)=>{ const ev=state.events[evid]; if(!ev||isLive(ev)===!!on) return false; setOccCancel(evid,!on,true); };
-/* 취소는 삭제가 아니라 표시 — 캘린더에 회색으로 남고 되돌릴 수 있다 */
-function setOccCancel(evid,on,quiet){
-  const ev=state.events[evid]; if(!ev) return;
+const occBack=(evid,on,add)=>{ const ev=state.events[evid]; if(!ev||isLive(ev)===!!on) return false; setOccCancel(evid,!on,true,add); };
+/* 취소는 삭제가 아니라 표시 — 캘린더에 회색으로 남고 되돌릴 수 있다.
+   다시 진행할 때 그 주에 이미 다른 회차가 있으면 한 주에 정규 회차가 둘이 되므로 '더한 회차'로 되살린다. 그랬으면 true를 돌려주고, 되돌릴 때 un으로 받아 표시를 뗀다 */
+function setOccCancel(evid,on,quiet,un){
+  const ev=state.events[evid]; if(!ev) return false;
   state.calPick=null;
-  const nv={...ev}; if(on) nv.status='cancelled'; else delete nv.status;
+  const add=!on&&twinOf(evid,ev,true), nv={...ev}; if(on) nv.status='cancelled'; else delete nv.status;
+  if(add) nv.extra=true; else if(un) delete nv.extra;
   state.events[evid]=nv;
-  FB.update(R('events/'+evid),{status:on?'cancelled':null}).catch(wErr);
-  if(!quiet) toast(on?`${ev.title} ${whenLabel(Number(ev.start),Number(ev.end))} 회차를 취소했습니다`:`${ev.title} 회차를 다시 진행합니다`,
-    {undo:()=>occBack(evid,on)});
-  render();
+  FB.update(R('events/'+evid),{status:on?'cancelled':null,...(add?{extra:true}:un?{extra:null}:{})}).catch(wErr);
+  if(!quiet) toast(on?`${ev.title} ${whenLabel(Number(ev.start),Number(ev.end))} 회차를 취소했습니다`:`${ev.title} 회차를 다시 진행합니다${add?'. 이 주에는 다른 회차가 있어 더한 회차로 두었습니다':''}`,
+    {undo:()=>occBack(evid,on,add)});
+  render(); return add;
 }
 /* 회차 하나를 쉬거나(cancel) 되살린다. 발표 순서가 있는 미팅이면 그 주 발표자를 한 주씩 미루고 당기는 것까지 같이 한다.
    {undo,note}를 돌려주고, quiet가 아니면 알림도 띄운다 */
@@ -2653,8 +2684,8 @@ function toggleOcc(evid,cancel,quiet){
   const mtid=ev.seriesId||ev.meetingId, x=mtid&&state.rotations?.[mtid]?rgWeekOf(mtid,ev):null, w=x?.w;
   if(w&&(cancel?!w.off&&w.live.length===1&&w.live[0]===evid&&w.all.length:w.off&&w.evs.includes(evid)))
     return cancel?rgSkip(mtid,x.sid,w.wk,quiet):rgUnskip(mtid,x.sid,w.wk,quiet,evid);
-  setOccCancel(evid,cancel,quiet);
-  return {undo:()=>occBack(evid,cancel),note:''};
+  const add=setOccCancel(evid,cancel,quiet);
+  return {undo:()=>occBack(evid,cancel,add),note:''};
 }
 /* 일정 하나를 지운다 — 미팅의 마지막 회차였으면 그 미팅은 '아직 시간 없음'으로 */
 function deleteOccurrence(evid){
@@ -2666,9 +2697,10 @@ function deleteOccurrence(evid){
   const none=mt&&!occurrencesOf(mtid).some(id=>id!==evid), was=none?Object.fromEntries(['status','confirmedEventId','confirmedStart','confirmedEnd'].map(k=>[k,mt[k]??null])):null;
   if(none) putMeeting(mtid,{status:'planning',confirmedEventId:null,confirmedStart:null,confirmedEnd:null});
   delete state.events[evid]; FB.remove(R('events/'+evid)).catch(wErr);
+  const key=()=>{ const m=state.meetings[mtid]; return [m?.status||'',recOf(m),rgPattern(mtid)?.off??null]; }, k0=mt?key():null;      // 확정 여부, 반복, 매주 자리
   state.calPick=null; state.evEdit=null;
   toast(`${ev.title} ${whenLabel(Number(ev.start),Number(ev.end))} 일정을 지웠습니다${push?.note?`. ${push.note}`:mt&&recurKey(mt)&&!push?'. 이번만 쉬는 거면 되돌리고 이 주 취소를 쓰세요':''}`,{ms:10000,undo:()=>{
-    const m=state.meetings[mtid]; if(mt&&(!m||(was&&m.status!=='planning'))||(!had&&twin())) return false;      // 그 사이 지워졌거나 다시 시간을 잡은 미팅, 그 주 회차가 다시 생긴 미팅
+    if(mt&&(!state.meetings[mtid]||!same(key(),k0))||(!had&&twin())) return false;      // 그 사이 지워졌거나 내렸거나 반복·매주 자리가 바뀐 미팅, 그 주 회차가 다시 생긴 미팅
     /* 발표 순서가 그 사이 바뀌었으면 그 주는 쉬는 채로 두고 회차만 */
     const late=push?.undo()===false, ev=late?{...old,status:'cancelled'}:old;
     state.events[evid]=ev; FB.set(R('events/'+evid),clone(ev)).catch(wErr); if(was) putMeeting(mtid,was); render();
@@ -3370,15 +3402,15 @@ function weekBlockHtml(o,b,style){
     return `<button type="button" class="wk-blk x ${blockCls(b.h)}" style="${style||''}"${ed?` data-act="xopen" data-xid="${o.id}"`:' disabled'}
       title="${esc(memberName(o.mid))} · ${esc(o.title)} (${EXC_LABEL[o.type]||'예외'}) ${time}"><span class="bx"><span class="bn">${ic('plane',12)}<span>${esc(memberName(o.mid))}</span></span><span class="bt">${esc(o.title)}</span></span></button>`;
   }
-  const off=o.status==='cancelled', moved=off?'':usualOf(o), tn=off?null:turnOf(o);
+  const off=o.status==='cancelled';
   /* 리딩 그룹처럼 발표 로테이션이 있으면 참석자 20명 대신 그 주 발표자를 보여준다 */
   const pres=off?'':presentersLabel(o), names=pres?'발표 '+pres:namesWithLead(o);
   const aw=off?[]:awayOf(participantsOf(o),s,e), thin=off&&b.w<.2;      // 다른 미팅과 겹친 취소 회차
   const place=placeText(o.location);
-  const tip=`[${TYPE_LABEL[o.type]||'미팅'}] ${esc(o.title)} ${time}${moved?` (원래 ${moved})`:tn?` (${tn.from} ${tn.at})`:''}${place?' · '+esc(place):''} · ${esc(names)}${off?' · 취소됨':''}${aw.length?` · ✈ ${esc(namesOf(aw))} 휴가·부재`:''}`;
+  const tip=`[${TYPE_LABEL[o.type]||'미팅'}] ${esc(o.title)} ${time}${place?' · '+esc(place):''} · ${esc(names)}${off?' · 취소됨':''}${aw.length?` · ✈ ${esc(namesOf(aw))} 휴가·부재`:''}`;
   const mine=!off&&isMine(o)?' mine':'';
   return `<button type="button" class="wk-blk ${blockCls(b.h)}${typeClass(o.type)}${off?' off':''}${thin?' sl':''}${state.calPick===o.id?' on':''}${state.flash===o.id?' flash':''}${mine}" style="${evVars(o)};${style||''}"
-    data-act="calevpick" data-evid="${o.id}"${isManager()&&!off?` data-wkdrag="${o.id}"`:''} title="${tip}"${thin?` aria-label="${esc(o.title)} 취소됨"></button>`:`><span class="bx"><span class="bn"><span>${esc(o.title)}</span>${typeTag(o.type,o.title)}${moved?'<em class="mv">옮김</em>':''}${aw.length?`<em class="aw">${ic('plane',11)}${aw.length}</em>`:''}</span><span class="bt">${off?'취소 '+time:time}</span>${off?'':`<span class="bp${pres?' pres':''}">${pres?esc(names):peopleHtml(blockPeople(o))}</span>`}</span>${isManager()&&!off&&e>Date.now()?'<i class="rz"></i>':''}</button>`}`;
+    data-act="calevpick" data-evid="${o.id}"${isManager()&&!off?` data-wkdrag="${o.id}"`:''} title="${tip}"${thin?` aria-label="${esc(o.title)} 취소됨"></button>`:`><span class="bx"><span class="bn"><span>${esc(o.title)}</span>${typeTag(o.type,o.title)}${aw.length?`<em class="aw">${ic('plane',11)}${aw.length}</em>`:''}</span><span class="bt">${off?'취소 '+time:time}</span>${off?'':`<span class="bp${pres?' pres':''}">${pres?esc(names):peopleHtml(blockPeople(o))}</span>`}</span>${isManager()&&!off&&e>Date.now()?'<i class="rz"></i>':''}</button>`}`;
 }
 function weekCols({days,byDate,geo,vt}){
   let count=0; const mgr=isManager(), nowMs=Date.now(), td=fmtDate(new Date());
@@ -3429,12 +3461,12 @@ function viewCalWeek(now){
 /* 회차 편집 줄 — 툴바 자리에 뜬다(시간표가 위아래로 움직이지 않게) */
 function viewCalEditBar(){
   const b=state.batch, sg=b.single, mt=pzOf(sg.mtid), ev=state.events[sg.evid];
-  const rk=recurKey(state.meetings[sg.mtid]), dur=pzDurOf(sg.mtid), extra=sg.mode==='extra', mon=mondayOf(b.week);
+  const rk=recurKey(state.meetings[sg.mtid]), dur=pzDurOf(sg.mtid), extra=sg.mode==='extra', mon=dayMs(mondayOf(b.week)), from=mon+(rk&&!extra?pastShift(sg.mtid,sg.evid,mon+4*DAY+cfgDayEnd()*3600000-dur*60000):0);
   return `<div class="tb tb-edit" style="${hueVars(pzHue(sg.mtid))}">
     <i></i>
     <div class="tb-what"><b>${esc(mt.title)}</b><span>${extra?'이 주에 한 번 더. 초록 자리에 놓으세요':`${ev?`지금 ${whenLabel(Number(ev.start),Number(ev.end))}. `:''}초록 자리에 놓으세요. 다른 일정 위에 놓으면 서로 바뀝니다`}</span></div>
     <span class="sp"></span>
-    ${!extra&&rk?`<div class="seg" role="group" aria-label="어디까지 옮길까"><button type="button" class="${sg.scope!=='series'?'on':''}" data-act="pzscope" data-v="week">이 주만</button><button type="button" class="${sg.scope==='series'?'on':''}" data-act="pzscope" data-v="series">${fromWeek(dayMs(mon))} ${rk==='w2'?'격주':'매주'}</button></div>`:''}
+    ${!extra&&rk?`<div class="seg" role="group" aria-label="어디까지 옮길까"><button type="button" class="${sg.scope!=='series'?'on':''}" data-act="pzscope" data-v="week">이 주만</button><button type="button" class="${sg.scope==='series'?'on':''}" data-act="pzscope" data-v="series">${fromWeek(from)} ${RECUR_LABEL[rk]}</button></div>`:''}
     <label class="fsel">길이 <select data-act="pzsdur">${durChoices(dur).map(v=>`<option value="${v}" ${v===dur?'selected':''}>${v}분</option>`).join('')}</select></label>
     <button type="button" class="btn ghost" data-act="batchclose" title="그만두기 (Esc)">그만두기</button>
   </div>`;
@@ -3443,13 +3475,13 @@ function viewCalEditBar(){
 function viewEvPop(){
   const evid=state.calPick, ev=evid?state.events[evid]:null; if(!ev) return '';
   const s=Number(ev.start), e=Number(ev.end), mtid=ev.seriesId||ev.meetingId, mt=mtid?state.meetings[mtid]:null;
-  const mgr=isManager(), off=!isLive(ev), rk=mt?recurKey(mt):'', p=placeOf(ev.location), pres=off?'':presentersLabel(ev), was=usualOf(ev), tn=turnOf(ev);
+  const mgr=isManager(), off=!isLive(ev), rk=mt?recurKey(mt):'', p=placeOf(ev.location), pres=off?'':presentersLabel(ev);
   const aw=off?[]:awayOf(participantsOf(ev),s,e);
   const b=(act,label,attrs,cls)=>`<button type="button" class="${cls||''}" data-act="${act}" data-evid="${evid}" ${attrs||''}>${label}</button>`;
   return `<div class="ev-pop${off?' off':''}" style="${evVars(ev)}" role="dialog" aria-label="${esc(ev.title)}" data-html2canvas-ignore>
     <div class="ep-h"><i></i><b>${esc(ev.title)}</b><button type="button" class="ib" data-act="calpickclear" title="닫기 (Esc)" aria-label="닫기">${ic('x')}</button></div>
     <div class="ep-b">
-      <div class="ep-w"><b>${whenLabel(s,e)}</b><small>${(e-s)/60000}분${rk&&!was&&!ev.extra?` · ${tn?`${tn.from} `:''}${RECUR_LABEL[rk]}${tn?` <em>${tn.at}</em>`:''}`:''}${was?` · <em>원래 ${was}</em>`:ev.moved&&rk?' · 이 주만 바꾼 회차':''}${ev.extra?' · 이 주에 더한 회차':''}${off?' · <em>취소됨</em>':''}</small></div>
+      <div class="ep-w"><b>${whenLabel(s,e)}</b><small>${(e-s)/60000}분${rk&&!ev.extra?` · ${RECUR_LABEL[rk]}`:''}${ev.extra?' · 이 주에 더한 회차':''}${off?' · <em>취소됨</em>':''}</small></div>
       ${p&&(p.text||!p.url)?`<div class="ep-r"><small>장소</small>${esc(p.text||p.label)}</div>`:''}
       ${pres?`<div class="ep-r"><small>발표</small><b>${esc(pres)}</b><button type="button" class="linkish" data-act="nav" data-tab="reading">발표 순서</button></div>`:''}
       <div class="ep-r"><small>참여 ${participantsOf(ev).length}명${aw.length?`, ${aw.length}명 빠짐`:''}</small><div class="pts">${personTags(ev,s,e)||'없음'}</div></div>
@@ -3593,10 +3625,10 @@ function viewPuzzleGrid(){
   const box=(it,base)=>gridBox(geo,base,it.s,it.e);
   const text=(o,s,e,{off,tag,aw}={})=>`<span class="bx"><span class="bn"><span>${esc(o.title||'')}</span>${tag||''}${aw?.length?`<em class="aw">${ic('plane',11)}${aw.length}</em>`:''}</span><span class="bt">${off?'이 주 취소 ':''}${hm(s)}~${hm(e)}</span><span class="bp">${peopleHtml(blockPeople(o))}</span></span>`;
   const blk=(it,base)=>{
-    const id=it.blk, mt=pzOf(id)||{}, bx=box(it,base), off=!!b.placed[id].off, aw=awayOf(participantsOf(mt),it.s,it.e);
+    const id=it.blk, mt=pzOf(id)||{}, bx=box(it,base), off=!!b.placed[id].off, tag=b.placed[id].pend?chg[id]:'', aw=awayOf(participantsOf(mt),it.s,it.e);
     const tip=`${esc(mt.title||'')} ${hm(it.s)}~${hm(it.e)} · ${esc(namesWithLead(mt))}${off?' · 이 주 회차는 취소됨 (매주 자리는 유지)':''}${aw.length?` · ✈ ${esc(namesOf(aw))} 휴가·부재`:''} · 끌어서 옮기기`;
-    return `<button type="button" class="wk-blk pz ${blockCls(bx.h)}${pick===id?' cur':''}${off?' off':''}${chg[id]?' chg':''}" style="${hueVars(pzHue(id))};${boxStyle(bx,it)}${vt(id)}"
-      data-act="batchpick" data-mtid="${id}" data-pz="${id}" title="${tip}" aria-label="${tip}">${text(mt,it.s,it.e,{off,aw,tag:chg[id]?`<em class="new">${chg[id]}</em>`:''})}${off||it.e<now?'':'<i class="rz"></i>'}</button>`;
+    return `<button type="button" class="wk-blk pz ${blockCls(bx.h)}${pick===id?' cur':''}${off?' off':''}${tag?' chg':''}" style="${hueVars(pzHue(id))};${boxStyle(bx,it)}${vt(id)}"
+      data-act="batchpick" data-mtid="${id}" data-pz="${id}" title="${tip}" aria-label="${tip}">${text(mt,it.s,it.e,{off,aw,tag:tag?`<em class="new">${tag}</em>`:''})}${off||it.e<now?'':'<i class="rz"></i>'}</button>`;
   };
   const evb=(it,base)=>{
     const ev=state.events[it.ev], bx=box(it,base), sw=swapOK&&it.s>=now&&!swapPlan(b.single.evid,it.ev).why;
@@ -3642,14 +3674,14 @@ function pzFits(id){
 function viewPickCard(pick){
   const b=state.batch, mt=state.meetings[pick]; if(!mt) return '';
   const pl=b.placed[pick], dur=pzDurOf(pick), rk=recurKey(mt), mids=participantsOf(mt), p=placeText(mt.location), fits=pzFits(pick), q=b.pend?.[pick], occ=occurrencesOf(pick);
-  /* 이 주에 없으면 어디 있는지 — 뒤 주부터 놓았거나, 다른 주에 한 번 잡힌 미팅. 이 주 뒤로 매주 자리가 바뀌면 그것도 */
-  const el=pl?null:q?.s?q:mt.status==='confirmed'&&!rk&&!q?.drop&&occ.length?{s:Number(state.events[occ[occ.length-1]].start),e:Number(state.events[occ[occ.length-1]].end)}:null, ev=pl&&!q?state.events[occ.find(id=>Number(state.events[id].start)===pl.s)]:null, tn=turnOf(ev), was=usualOf(ev), rest=rk&&!pl&&!q&&mt.status==='confirmed';
+  /* 이 주에 없으면 어디 있는지 — 뒤 주부터 놓았거나, 다른 주에 한 번 잡힌 미팅 */
+  const el=pl?null:q?.s?q:mt.status==='confirmed'&&!rk&&!q?.drop&&occ.length?{s:Number(state.events[occ[occ.length-1]].start),e:Number(state.events[occ[occ.length-1]].end)}:null, ev=pl&&!q?state.events[occ.find(id=>Number(state.events[id].start)===pl.s)]:null, rest=rk&&!pl&&!q&&mt.status==='confirmed', over=dayMs(b.week)+4*DAY+cfgDayEnd()*3600000<=Date.now(), u=pastEnd(mt,dayMs(b.week));
   return `<section class="pz-item pz-cur" data-pz="${pick}" style="${hueVars(meetingHue(pick))}">
     <div class="pz-cur-h"><b>${esc(mt.title)}</b><button type="button" class="ib sm" data-act="pzunpick" title="선택 풀기 (Esc)" aria-label="선택 풀기">${ic('x',15)}</button></div>
-    <p>${pl?`<b>${WD[new Date(pl.s).getDay()]} ${hm(pl.s)}~${hm(pl.e)}</b>에 놓음`:el?`<b>${whenLabel(el.s,el.e)}</b>에 놓음`:rest?'이 주에는 없음':'아직 안 놓음'}${!rk?'':was||ev?.moved||ev?.extra?` · 이 주만${was?` · 원래 ${was}`:''}`:` · ${tn?`${tn.from} `:''}${RECUR_LABEL[rk]}${tn?` ${tn.at}`:''}`}${p?` · ${esc(p)}`:''}</p>
+    <p>${pl?`<b>${WD[new Date(pl.s).getDay()]} ${hm(pl.s)}~${hm(pl.e)}</b>에 놓음`:el?`<b>${whenLabel(el.s,el.e)}</b>에 놓음`:rest?'이 주에는 없음':'아직 안 놓음'}${ev?.extra?' · 이 주에 더한 회차':rk?` · ${RECUR_LABEL[rk]}`:''}${p?` · ${esc(p)}`:''}</p>
     <p class="pw">${peopleHtml(namesWithLead(mt))||'참여자 없음'}</p>
     ${fits.length?`<div class="pz-fit" role="group" aria-label="맞는 자리에 바로 놓기">${fits.map(s=>`<button type="button" data-act="pzfit" data-s="${s}" title="${whenLabel(s,s+dur*60000)}에 놓기">${WD[new Date(s).getDay()]} ${hm(s)}</button>`).join('')}</div>`
-      :pzMap.some(x=>x.length)?'':`<p class="warn">이 주에는 모두 되는 ${dur}분이 없습니다.</p>`}
+      :pzMap.some(x=>x.length)?'':`<p class="warn">${over?'이미 지난 주입니다.':u?`${mdLabel(u)}에 끝나는 미팅입니다.`:`이 주에는 모두 되는 ${dur}분이 없습니다.`}</p>`}
     <div class="pz-cur-a"><select class="pz-dur" data-act="pzdur" data-mtid="${pick}" aria-label="길이">${durChoices(dur).map(v=>`<option value="${v}" ${v===dur?'selected':''}>${v}분</option>`).join('')}</select>
       <button type="button" class="btn ghost sm" data-act="mtedit" data-mtid="${pick}">${ic('pencil',14)}수정</button>
       ${pl?`<button type="button" class="btn ghost sm" data-act="pzlift" data-mtid="${pick}">내리기</button>`:''}</div>
@@ -3665,11 +3697,11 @@ function viewLoad(){
 }
 /* 바뀐 것 한 줄 — 어디서 어디로, 언제부터. 시작 주는 미팅마다 따로 고를 수 있다 */
 function pendRow(id,kind){
-  const b=state.batch, x=b.pend[id], mt=state.meetings[id], q=mt.status==='confirmed'?rgPattern(id):null, rk=recurKey(mt), at=ms=>`${rk?'':mdLabel(fmtDate(new Date(ms)))+' '}${WD[new Date(ms).getDay()]} ${hm(ms)}`;      // 한 번만 하는 미팅은 날짜까지
-  const s0=q?dayMs(q.wk)+q.off:0, from=q?at(s0):'', to=x.drop?'':at(x.s), len=q&&!x.drop&&q.dur!==x.e-x.s?` ${q.dur/60000}→${(x.e-x.s)/60000}분`:'';
+  const b=state.batch, x=b.pend[id], mt=state.meetings[id], pt=mt.status==='confirmed'?rgPattern(id):null, q=pt&&(x.drop?b.seed?.[id]:pzSeat(id,x.wk))||(pt?{s:dayMs(pt.wk)+pt.off,e:dayMs(pt.wk)+pt.off+pt.dur}:null), rk=recurKey(mt), at=ms=>`${rk?'':mdLabel(fmtDate(new Date(ms)))+' '}${WD[new Date(ms).getDay()]} ${hm(ms)}`;      // 한 번만 하는 미팅은 날짜까지
+  const from=q?at(q.s):'', to=x.drop?'':at(x.s), len=q&&!x.drop&&q.e-q.s!==x.e-x.s?` ${(q.e-q.s)/60000}→${(x.e-x.s)/60000}분`:'';
   const td=mondayOf(fmtDate(new Date())), wks=x.drop?[]:[...new Set([x.wk,...Array.from({length:12},(_,i)=>addDays(td,i*7))])].sort().filter(w=>w===x.wk||(toWeek(x.s,x.wk,w)>=Date.now()&&!pastEnd(mt,toWeek(x.s,x.wk,w))&&!pzHeld(id,w)));
-  const bad=x.drop?[]:pendClash(id), sd=b.seed?.[id], here=q&&rk&&sd&&at(sd.s)!==from?`<em>이 주는 원래 ${at(sd.s)}</em>`:'', old=here?`${RECUR_LABEL[rk]} ${from}`:from;
-  return `<div class="ch-row" style="${hueVars(meetingHue(id))}"><i></i><div><b>${esc(mt.title)}</b><span>${x.drop?`<s>${old}</s>${ic('arrow-right',12)}시간표에서 내림`:kind==='add'?`새로 ${to}`:from===to&&len?`${to}${len}`:`<s>${old}</s>${ic('arrow-right',12)}${to}${len}`}${here}</span>${
+  const bad=x.drop?[]:pendClash(id);
+  return `<div class="ch-row" style="${hueVars(meetingHue(id))}"><i></i><div><b>${esc(mt.title)}</b><span>${x.drop?`<s>${from}</s>${ic('arrow-right',12)}시간표에서 내림`:kind==='add'?`새로 ${to}`:from===to?`${to}${len}`:`<s>${from}</s>${ic('arrow-right',12)}${to}${len}`}</span>${
       bad.length?`<small title="${bad.map(([s,w])=>`${mdLabel(fmtDate(new Date(s)))} ${esc(w)}`).join('\n')}">${bad.slice(0,3).map(([s])=>mdLabel(fmtDate(new Date(s)))).join(', ')}${bad.length>3?` 외 ${bad.length-3}주`:''}에 부딪힘 · ${esc(bad[0][1])}</small>`:''}</div>
     <button type="button" class="ib sm" data-act="pzrevert" data-mtid="${id}" title="이 미팅만 원래대로" aria-label="${esc(mt.title)} 원래대로">${ic('undo-2',14)}</button>${
     x.drop||!rk?'':`<select data-act="pzfrom" data-mtid="${id}" aria-label="언제부터">${wks.map(w=>`<option value="${w}" ${w===x.wk?'selected':''}>${weekFrom(w)}</option>`).join('')}</select>`}</div>`;
@@ -3718,7 +3750,7 @@ function viewMeetings(){
 }
 const mtSeg=()=>segCtl('mtview','v',state.mtView==='list'?'list':'board',[['board','보드'],['list','목록']]);
 function viewMeetingList(){
-  const ids=sortedIds(state.meetings), at=id=>{const p=rgPattern(id); return p?p.off:Infinity;};
+  const ids=sortedIds(state.meetings), at=id=>Number(nextOcc(id)?.start)||Infinity;            // 곧 있을 것부터
   const wait=ids.filter(id=>state.meetings[id].status!=='confirmed');
   const fixed=ids.filter(id=>state.meetings[id].status==='confirmed').sort((a,b)=>at(a)-at(b));
   const fixedN=fixedRecurIds().length, sel=state.meetings[state.mtSel]?state.mtSel:'';
@@ -3728,32 +3760,30 @@ function viewMeetingList(){
       <label class="search">${ic('search')}<input type="search" id="mtQ" placeholder="미팅, 사람" aria-label="미팅 찾기" value="${esc(state.mtQ||'')}" autocomplete="off"></label>${mtSeg()}
       <button type="button" class="btn" data-act="mtnew" title="새 미팅 (N)">새 미팅</button></div>
     <div class="sheet scroll mt-t" data-sk="mtlist">
-      ${ids.length?`<div class="mt-row hd"><span>미팅</span><span>정기 시간</span><span>참여</span><span>다음 회차</span><span class="mt-c">남은 수</span></div>${[...wait,...fixed].map(id=>viewMeetingRow(id,id===sel)).join('')}<p class="mut none" style="padding:18px 20px" hidden>찾는 미팅이 없습니다.</p>`
+      ${ids.length?`<div class="mt-row hd"><span>미팅</span><span>다음 회차</span><span>참여</span><span>반복</span><span class="mt-c">남은 수</span></div>${[...wait,...fixed].map(id=>viewMeetingRow(id,id===sel)).join('')}<p class="mut none" style="padding:18px 20px" hidden>찾는 미팅이 없습니다.</p>`
         :emptyBox('puzzle','아직 미팅이 없습니다','이름, 길이, 참여자만 고르면 블록이 만들어집니다.',`<button type="button" class="btn" data-act="mtnew">${ic('plus')}새 미팅</button>`)}
     </div></section><aside class="side mt-side scroll" data-sk="mtside">${sel?viewMeetingCard(sel):viewLoad()}</aside></div>`;
 }
-/* 정기 시간을 글로 — '매주 화 10:30~12:00'. 아직 없으면 '' */
-function mtWhen(mtid){
-  const mt=state.meetings[mtid], p=mt.status==='confirmed'?rgPattern(mtid):null, rk=recurKey(mt); if(!p) return '';
-  const s=dayMs(p.wk)+p.off; return `${rk?`${RECUR_LABEL[rk]} ${WD[new Date(s).getDay()]}`:`${mdLabel(fmtDate(new Date(s)))} (${WD[new Date(s).getDay()]})`} ${hm(s)}~${hm(s+p.dur)}`;
-}
+/* 다음 회차와 그 시각 — 정해진 요일이 없는 셈이라 '매주 화 10:30'이 아니라 실제로 잡힌 것을 적는다 */
+const nextOcc=mtid=>occurrencesOf(mtid).map(id=>state.events[id]).find(ev=>isLive(ev)&&Number(ev.end)>=Date.now());
+const occTxt=ev=>`${dayWord(fmtDate(new Date(Number(ev.start))))} ${hm(Number(ev.start))}~${hm(Number(ev.end))}`;
 /* 목록 한 줄 — 언제, 누가, 다음은 언제 */
 function viewMeetingRow(mtid,on){
-  const mt=state.meetings[mtid], occ=occurrencesOf(mtid).map(id=>state.events[id]), left=occ.filter(ev=>isLive(ev)&&Number(ev.end)>=Date.now()), nx=left[0], tn=turnOf(nx), w=mtWhen(mtid);
+  const mt=state.meetings[mtid], left=occurrencesOf(mtid).filter(id=>isLive(state.events[id])&&Number(state.events[id].end)>=Date.now()).length, nx=nextOcc(mtid), rk=recurKey(mt);
   return `<div class="mt-row${on?' on':''}" data-act="mtsel" data-mtid="${mtid}" role="button" tabindex="0" aria-pressed="${on}" data-q="${esc((mt.title+' '+namesOf(participantsOf(mt))+' '+(mt.projectId?projectName(mt.projectId):'')).toLowerCase())}" style="${hueVars(meetingHue(mtid))}">
     <span class="mt-n"><i></i><b>${esc(mt.title)}</b>${typeTag(mt.type,mt.title)}</span>
-    <span class="mt-w">${w||`<button type="button" class="linkish" data-act="mtboard" data-mtid="${mtid}">보드에 놓기</button> <span class="mut">${Number(mt.durationMin)||60}분</span>`}</span>
+    <span class="mt-w">${nx?occTxt(nx):mt.status==='confirmed'?'<span class="mut">없음</span>':`<button type="button" class="linkish" data-act="mtboard" data-mtid="${mtid}">보드에 놓기</button> <span class="mut">${Number(mt.durationMin)||60}분</span>`}</span>
     <span class="mt-p" title="${esc(namesWithLead(mt))}">${peopleHtml(blockPeople(mt))}</span>
-    <span class="mt-x">${nx?`<span>${dayWord(fmtDate(new Date(Number(nx.start))))} ${hm(Number(nx.start))}</span>${nx.moved&&recurKey(mt)?`<em${usualOf(nx)?` title="원래 ${usualOf(nx)}"`:''}>이 주만</em>`:tn?`<em title="${tn.from} ${tn.at}">${tn.only?'이 주만':'이 주까지'}</em>`:''}`:''}</span>
-    <span class="mt-c">${left.length||''}</span></div>`;
+    <span class="mt-x">${rk?RECUR_LABEL[rk]+(untilOf(mt)?` ~${mdLabel(untilOf(mt))}`:''):'한 번'}</span>
+    <span class="mt-c">${left||''}</span></div>`;
 }
 /* 고른 미팅 — 정보와 회차 */
 function viewMeetingCard(mtid){
-  const mt=state.meetings[mtid], on=mt.status==='confirmed', rk=recurKey(mt), place=placeText(mt.location), ld=leadIdsOf(mt), rest=participantsOf(mt).filter(m=>!ld.includes(m)), w=mtWhen(mtid);
+  const mt=state.meetings[mtid], on=mt.status==='confirmed', rk=recurKey(mt), place=placeText(mt.location), ld=leadIdsOf(mt), rest=participantsOf(mt).filter(m=>!ld.includes(m)), nx=nextOcc(mtid);
   const row=(k,v)=>v?`<div><dt>${k}</dt><dd>${v}</dd></div>`:'';
   return `<section class="mt-card" style="${hueVars(meetingHue(mtid))}">
     <div class="mt-card-h"><i></i><b>${esc(mt.title)}</b>${typeTag(mt.type,mt.title)}<button type="button" class="ib sm" data-act="mtsel" data-mtid="" title="닫기 (Esc)" aria-label="닫기">${ic('x',15)}</button></div>
-    <dl>${row('시간',w?`<b>${w}</b>${rk&&!isOpenRecur(mt)?` <span class="mut">${recurEndLabel(mt)}</span>`:''}`:`${Number(mt.durationMin)||60}분 · 아직 시간 없음`)}${row('담당',esc(namesOf(ld)))}${row('참여',esc(namesOf(rest)))}${row('장소',esc(place))}${row('묶음',mt.projectId?esc(projectName(mt.projectId)):'')}${row('메모',esc(mt.description||''))}</dl>
+    <dl>${row('다음',nx?`<b>${occTxt(nx)}</b>`:on?'남은 회차 없음':`${Number(mt.durationMin)||60}분 · 아직 시간 없음`)}${row('반복',rk?`${RECUR_LABEL[rk]}${isOpenRecur(mt)?'':` <span class="mut">${recurEndLabel(mt)}</span>`}`:'한 번')}${row('담당',esc(namesOf(ld)))}${row('참여',esc(namesOf(rest)))}${row('장소',esc(place))}${row('묶음',mt.projectId?esc(projectName(mt.projectId)):'')}${row('메모',esc(mt.description||''))}</dl>
     <div class="mt-card-a"><button type="button" class="btn ghost" data-act="mtedit" data-mtid="${mtid}">수정</button><button type="button" class="btn ghost" data-act="mtboard" data-mtid="${mtid}">${on?'보드에서 보기':'보드에 놓기'}</button>
       ${menu('mt:'+mtid,ic('ellipsis'),`${on?menuItem('undo-2','시간표에서 내리기',`data-act="mtunconfirm" data-mtid="${mtid}"`,'앞으로의 회차만 지웁니다. 지난 기록은 남습니다'):''}${menuItem('trash-2','미팅 삭제',`data-act="mtdelete" data-mtid="${mtid}" data-danger="1"`)}`,{right:true,btn:'btn ghost icon',title:'더 보기'})}</div>
   </section>${on?viewOccurrences(mtid):''}`;
@@ -3770,7 +3800,7 @@ function viewOccurrences(mtid){
     const busy=off||old?[]:participantsOf(ev).filter(m=>memberBusy(m,s,e,{ignoreEventId:id})), aw=off||old?[]:awayOf(participantsOf(ev),s,e);
     const b=(act,icon,label,more)=>`<button type="button" class="ib" data-act="${act}" data-evid="${id}" title="${label}" aria-label="${label}"${more||''}>${ic(icon,15)}</button>`;
     return `<div class="occ-row${off?' off':''}${old?' past':''}"><span class="occ-when"><b>${mdLabel(dsOf(id))} (${WD[new Date(s).getDay()]})</b> ${hm(s)}~${hm(e)}</span>
-      <span class="occ-tags">${ev.extra?'<em>더한 회차</em>':''}${ev.moved&&recurKey(state.meetings[mtid])?'<em>옮김</em>':''}${off?'<em class="off">취소됨</em>':''}${busy.length?`<em class="warn" title="${esc(namesOf(busy))}">${esc(fewNames(busy))} 안 됨</em>`:''}${aw.length?`<em class="away" title="${esc(namesOf(aw))}">${ic('plane',12)}${esc(fewNames(aw))}</em>`:''}</span>
+      <span class="occ-tags">${ev.extra?'<em>더한 회차</em>':''}${off?'<em class="off">취소됨</em>':''}${busy.length?`<em class="warn" title="${esc(namesOf(busy))}">${esc(fewNames(busy))} 안 됨</em>`:''}${aw.length?`<em class="away" title="${esc(namesOf(aw))}">${ic('plane',12)}${esc(fewNames(aw))}</em>`:''}</span>
       <span class="occ-act">${old?'':off?b('occrestore','undo-2','다시 진행'):b('caledit','move','시간 변경',' data-mode="move"')+b('caledit','calendar-plus','이 주에 한 번 더',' data-mode="extra"')+b('occcancel','calendar-x','이 주 취소')}${b('occdelete','trash-2','회차 삭제',' data-danger="1"')}</span></div>`;
   }).join('')||'<p class="mut" style="padding:0 8px">남은 회차가 없습니다.</p>';
   const ago=last?Math.round((dayMs(fmtDate(new Date()))-dayMs(dsOf(last)))/DAY):0;
@@ -3812,7 +3842,7 @@ function viewMeetingForm(){
     <div class="form">${peopleField(d.participants,'mtmember','mtall',{star:'mtlead',leads:d.leads})}
     </div></div>`;
   return modal({close:'mtcancel',id:'mtForm',cls:'wide',title:d.id?'미팅 수정':'새 미팅',body,
-    sub:d.id?(d.status==='confirmed'?`${mtWhen(d.id)} · 바꾼 내용은 앞으로의 회차에 모두 들어갑니다`:''):'시간은 저장한 뒤 보드에서 끌어다 놓습니다.',
+    sub:d.id?(d.status==='confirmed'?'바꾼 내용은 앞으로의 회차에 모두 들어갑니다':''):'시간은 저장한 뒤 보드에서 끌어다 놓습니다.',
     foot:`<span class="sp"></span><button type="button" class="btn ghost" data-act="mtcancel">닫기</button><button type="button" class="btn" data-act="mtsave">${d.id?'저장':'만들고 보드에 놓기'}</button>`});
 }
 
@@ -4267,8 +4297,8 @@ function calText(){
     out.push('',`${mdLabel(ds)} (${WD[wdOf(ds)]})`);
     l.forEach(o=>{
       if(o.kind==='x'){ out.push(`- ${o.allDay?'종일':`${hm(Number(o.start))}~${hm(Number(o.end))}`} ${memberName(o.mid)} ${o.title}`); return; }
-      const off=o.status==='cancelled', was=off?'':usualOf(o), pres=off?'':presentersLabel(o);
-      out.push(`- ${hm(Number(o.start))}~${hm(Number(o.end))} ${o.title}${off?' (취소)':''}${was?` (원래 ${was})`:''}${pres?`, 발표 ${pres}`:''}`); }); });
+      const off=o.status==='cancelled', pres=off?'':presentersLabel(o);
+      out.push(`- ${hm(Number(o.start))}~${hm(Number(o.end))} ${o.title}${off?' (취소)':''}${pres?`, 발표 ${pres}`:''}`); }); });
   return out.join('\n');
 }
 function exportRgPNG(){
@@ -4416,9 +4446,13 @@ function bindEvents(){
   };
 
   /* 저장하지 않은 배치를 지금 모습으로 되돌리는 함수. 시간표에서 회차 하나를 고치는 중이면 보드는 한쪽에 치워져 있다 */
-  const pendUndo=()=>{ const before=state.batch?.pend; return ()=>{ const b=boardOf(); if(!b) return false; b.pend=before; if(b===state.batch) batchView(); render(); }; };
+  const pendUndo=()=>{
+    const before=state.batch?.pend, w0=state.batch?.week; let w1=w0; queueMicrotask(()=>{ w1=boardOf()?.week; });      // 놓으면서 보드가 다른 주로 넘어갔으면, 아직 그 주를 보고 있을 때 보던 주로 돌아온다
+    return ()=>{ const b=boardOf(); if(!b) return false; const p0=stable([b.pend||{},b.week]); b.pend=before||{}; if(b.week===w1) b.week=w0; if(b===state.batch) batchView(); render(); return stable([b.pend,b.week])!==p0; };
+  };
   /* 길이 — 아직 시간이 없는 미팅은 바로 저장되므로, 저장된 길이까지 같이 되돌린다 */
-  const lenDo=(id,n)=>{ const was=state.batch?.pend, pend=pendUndo(), len=pzLen(id,n); if(len||state.batch?.pend!==was) noteUndo(()=>undoSum([...(len?[len()]:[]),pend()]),'길이 바꾸기'); };
+  const pendKey=()=>stable(state.batch?.pend||{});
+  const lenDo=(id,n)=>{ const p0=pendKey(), pend=pendUndo(), len=pzLen(id,n), on=pendKey()!==p0; if(len||on) noteUndo(()=>undoSum([...(len?[len()]:[]),...(on?[pend()]:[])]),'길이 바꾸기'); };
   function liftBlock(id){
     const b=state.batch; if(!b||b.single||!b.placed[id]) return; const undo=pendUndo(), mt=state.meetings[id];
     pzTake(id); b.pick=null;
@@ -4562,7 +4596,7 @@ function bindEvents(){
     if(act==='mtopenall'){openAllSeries();return;}
     if(act==='mtboard'){                                 // 목록에서 — 그 블록을 집은 채 보드로
       if(!state.meetings[D.mtid])return;
-      glide(()=>{ state.mtView='board'; if(!state.batch||state.batch.single) initBatch(); const b=state.batch, ev=pzLeft(D.mtid)||b.placed[D.mtid]||b.pend[D.mtid]?null:state.events[occurrencesOf(D.mtid).pop()];
+      glide(()=>{ state.mtView='board'; if(!state.batch||state.batch.single) initBatch(); const b=state.batch, l=occurrencesOf(D.mtid), ev=pzLeft(D.mtid)||b.placed[D.mtid]||b.pend[D.mtid]?null:state.events[l.find(id=>Number(state.events[id].start)>=Date.now()&&isLive(state.events[id]))||l.pop()];
         if(ev) batchGoWeek(mondayOf(fmtDate(new Date(Number(ev.start))))); b.pick=D.mtid; render(); },'fade'); return;
     }
     if(act==='mtsave'){syncMtDraft();saveMeetingDraft();return;}
@@ -4629,7 +4663,7 @@ function bindEvents(){
       toast(`블록 ${ids.length}개를 내렸습니다. 적용을 누르기 전에는 저장되지 않습니다`,{undo}); return;
     }
     if(act==='batchreset'){
-      const b=state.batch; if(!b)return; const undo=pendUndo();
+      const b=state.batch; if(!b||!Object.keys(b.pend||{}).length)return; const undo=pendUndo();
       glide(()=>{ b.pend={}; b.pick=null; b.autoFail=null; batchView(); render(); },'move');
       toast('저장하지 않은 배치를 되돌렸습니다',{undo,undoLabel:'다시 살리기'}); return;
     }
@@ -4937,7 +4971,7 @@ function bindEvents(){
     const typing=/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName||'')&&e.target.type!=='checkbox', mod=(e.metaKey||e.ctrlKey)&&!e.altKey&&!e.shiftKey, ime=e.isComposing||e.keyCode===229;
     if((pv||pzP?.started||rgP?.started||rz?.on||nwP?.on)&&e.key!=='Escape'){ if(mod&&/^Key[KZ]$/.test(e.code)) e.preventDefault(); return; }      // 끄는 동안에는 Esc만 — 주가 넘어가거나 되돌려지면 손에 든 것과 어긋난다
     if(mod&&e.code==='KeyK'&&!state.loading){ e.preventDefault(); openFind(); return; }
-    if(mod&&e.code==='KeyZ'&&!typing&&!modalKey()){ if(runUndo()) e.preventDefault(); return; }
+    if(mod&&e.code==='KeyZ'&&(!typing||e.target.tagName==='SELECT')&&!modalKey()){ if(runUndo()) e.preventDefault(); return; }
     if(state.find&&!ime){
       if(e.key==='ArrowDown'||e.key==='ArrowUp'){ e.preventDefault(); findMove(e.key==='ArrowDown'?1:-1); return; }
       if(e.key==='Enter'){ e.preventDefault(); findRun(state.find.i); return; }
@@ -5169,21 +5203,24 @@ function bindEvents(){
       if(v){ const t=E.sc.scrollTop; E.sc.scrollTop=t+Math.max(-14,Math.min(14,v)); if(E.sc.scrollTop!==t) pzRaf=requestAnimationFrame(pzFrame); }
     }
     const R=E.body.getBoundingClientRect(), L=R.left+E.left, di=Math.floor((x-L)/E.cw), inside=di>=0&&di<E.n&&y>S.top&&y<S.bottom&&x<S.right;
-    const m=E.sm+(y-p.gy-R.top)/E.ppm, tol=Math.max(20,Math.min(45,p.dur/2));
+    /* 하루 끝을 넘겨 대면 마지막으로 들어갈 수 있는 시각으로 본다 */
+    const slot=cfgSlot(), at0=E.sm+(y-p.gy-R.top)/E.ppm, last=E.sm+Math.max(0,Math.floor((E.em-p.dur-E.sm)/slot))*slot, m=Math.max(E.sm,Math.min(last,at0)), tol=Math.max(20,Math.min(45,p.dur/2));
     /* 다른 미팅 위에 대면 자리 바꾸기 — 둘 다 새 자리에 들어갈 때만 */
     const b=state.batch, hit=inside?document.elementFromPoint(x,y)?.closest?.('#pzgrid .wk-blk'):null; let sw=null;
     if(b.single?.mode==='move') sw=hit?.classList.contains('swappable')?hit:null;
     else if(!b.single&&b.placed[p.id]&&hit?.dataset.pz&&hit.dataset.pz!==p.id){ const k=hit.dataset.pz, pl=(p.plans=p.plans||{})[k]||(p.plans[k]=pzSwapPlan(p.id,k)); if(!pl.why) sw=hit; }
     let near=inside&&!sw?nearest(pzMap[di]||[],m):null; if(near!==null&&Math.abs(near-m)>tol) near=null;
     const over=!inside&&!!E.side&&!!document.elementFromPoint(x,y)?.closest?.('.pz-side');
-    const slot=cfgSlot(), rough=Math.max(E.sm,Math.min(E.em-p.dur,Math.round(m/slot)*slot)), key=sw?'s'+(sw.dataset.swap||sw.dataset.pz):near!==null?'n'+di+'/'+near:inside?'x'+di+'/'+rough:over?'o':'';
+    /* 오늘 남은 시간보다 긴 블록 — 붙을 자리는 이미 지났지만 까닭은 하루 끝을 넘기는 것이다 */
+    const rough=E.sm+Math.round((m-E.sm)/slot)*slot, now=Date.now(), eod=inside&&at0>last&&E.bases[di]+rough*60000<now&&E.bases[di]+at0*60000>=now;
+    const key=sw?'s'+(sw.dataset.swap||sw.dataset.pz):near!==null?'n'+di+'/'+near:inside?'x'+di+'/'+rough+(eod?'+':''):over?'o':'';
     pzGhost.style.transform=near!==null?`translate3d(${L+di*E.cw+2}px,${R.top+(near-E.sm)*E.ppm}px,0)`:`translate3d(${x-p.gx}px,${y-p.gy}px,0)`;
     pzEdgeAt(y>S.top&&y<S.bottom?(x>S.left-4&&x<L-14?-1:x>S.right-14&&x<S.right+6?1:0):0);
     if(key===p.key) return;
     p.key=key; p.at=near!==null?E.bases[di]+near*60000:null; p.over=over; p.bad=null;
     if(p.sw!==sw){ p.sw?.classList.remove('swap-hover'); sw?.classList.add('swap-hover'); p.sw=sw; }
     if(E.side) E.side.classList.toggle('droptarget',over);
-    if(inside&&near===null&&!sw){ const s0=E.bases[di]+rough*60000; p.bad={s:s0,e:s0+p.dur*60000,why:pzWhy(p.id,s0,s0+p.dur*60000)}; }
+    if(inside&&near===null&&!sw){ const s0=E.bases[di]+rough*60000; p.bad={s:s0,e:s0+p.dur*60000,over:eod,why:eod?`${E.em/60}:00을 넘음`:pzWhy(p.id,s0,s0+p.dur*60000)}; }
     pzGhost.classList.toggle('snap',near!==null); pzGhost.classList.toggle('bad',!!p.bad); pzGhost.classList.toggle('swp',!!sw);
     pzGhost.lastElementChild.textContent=sw?'놓으면 서로 바뀝니다':near!==null?`${hm(p.at)}~${hm(p.at+p.dur*60000)}`:over?'내리기':p.bad?(p.bad.why||'놓을 수 없음'):`${p.dur}분`;
   }
@@ -5196,8 +5233,8 @@ function bindEvents(){
       else applySingle(s,e2);
       return;
     }
-    const undo=pendUndo(), say=`${state.meetings[id]?.title||'블록'} ${b.placed[id]?'옮기기':'놓기'}`;
-    if(pzDropWeek(id,s,e2)) noteUndo(undo,say); b.pick=null;
+    const undo=pendUndo(), p0=pendKey(), say=`${state.meetings[id]?.title||'블록'} ${b.placed[id]?'옮기기':'놓기'}`;
+    if(pzDropWeek(id,s,e2)&&pendKey()!==p0) noteUndo(undo,say); b.pick=null;      // 제자리에 놓은 것은 적지 않는다 — ⌘Z가 헛돌지 않게
     render();
     app.querySelector(`#pzgrid [data-pz="${id}"]`)?.classList.add('drop');
   }
@@ -5217,8 +5254,9 @@ function bindEvents(){
     /* 막힌 자리 — 이유를 알려 주고, 그래도 놓을지는 사람이 정한다 */
     const x=p.bad, now=x&&sg&&sg.mode==='move'?state.events[sg.evid]:null;
     if(apply&&x?.why&&!(now&&Math.abs(Number(now.start)-x.s)<cfgSlot()*60000)){
-      const past=x.s<Date.now(), dur=x.e-x.s, force=()=>{ if(sg) sg.mode==='extra'?addOccurrence(id,x.s,x.e):sg.scope==='series'&&recurKey(state.meetings[id])?moveSeriesFrom(id,sg.evid,x.s,x.e):moveOccurrence(sg.evid,x.s,x.s+dur); else if(state.batch&&!state.batch.single) pzDropWeek(id,x.s,x.e); render(); };
-      toast(past?'지난 시간에는 놓을 수 없습니다':`${WD[new Date(x.s).getDay()]} ${hm(x.s)}에는 못 놓았습니다. ${x.why}`,past?{}:{more:{label:'그래도 놓기',fn:force}});
+      /* 지난 시간과 종료일 뒤는 억지로도 놓지 않는다 */
+      const no=x.s<Date.now()||!!pzEnds(id,x.s), force=()=>{ if(sg) sg.mode==='extra'?addOccurrence(id,x.s,x.e):sg.scope==='series'&&recurKey(state.meetings[id])?moveSeriesFrom(id,sg.evid,x.s,x.e):moveOccurrence(sg.evid,x.s,x.e); else if(state.batch&&!state.batch.single&&pzOf(id)){ dropAt(id,x.s,x.e); return; } render(); };
+      toast(x.over?`${(x.e-x.s)/60000}분이라 ${x.why.replace('넘음','넘어')} 못 놓았습니다`:x.why==='지난 시간'?'지난 시간에는 놓을 수 없습니다':`${WD[new Date(x.s).getDay()]} ${hm(x.s)}에는 못 놓았습니다. ${x.why}`,no?{}:{more:{label:'그래도 놓기',fn:force}});
     }
     if(p.evid&&sg) endSingle();                                                              // 시간표에서 끌다 만 것 — 그대로 시간표로
     render();
