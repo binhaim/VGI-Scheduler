@@ -412,7 +412,7 @@ test("나누기 화면 — 발표 칸은 Senior/Junior 구분 없이, 명단은 
   assert.ok(map.includes("rg-seat") && !/Senior|Junior|g-[SJ]\b|data-g=/.test(map), "발표 칸에는 그룹 표시가 없다");
   assert.match(html, /data-rggroup="S"[\s\S]*Senior · 1명/);
   assert.match(html, /data-act="rgrank" data-mid="m1" data-g="J"/, "Senior 칸 사람은 →J 버튼");
-  assert.match(html, /Senior 1명 \+ Junior 1명/);
+  assert.match(html, /Senior 1 \+ Junior 1/);
   assert.ok(!/Senior|Junior/.test(app.rgText("rg1", "semN")), "복사 텍스트에도 구분 없음");
   app.rgSetSplit("rg1", null);
   html = app.viewReading();

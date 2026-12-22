@@ -24,7 +24,7 @@ const EXPORTS = [
   /* 리딩 그룹 로테이션 */
   "rgWeeks", "rgSeats", "rgRoster", "rgFill", "rgPlan", "rgClear", "rgPlace", "rgSkip", "rgUnskip", "rgReorder",
   "rgToggleRoster", "rgCursor", "rgCounts", "rgCandidates", "rgMtId", "rgSemId", "rgNextSemId", "rgNextSemDraft",
-  "rgCreateSem", "rgPresentersOf", "rgText", "canEditPaper", "viewReading", "weekBlockHtml", "viewEvPop", "viewJump", "viewMeetingList", "layLanes", "gridBox", "pzStarts", "pzZones", "pzWhy", "batchSync", "endSingle", "presentersLabel", "placeOf", "okHex", "renderBody",
+  "rgCreateSem", "rgPresentersOf", "rgText", "canEditPaper", "viewReading", "weekBlockHtml", "viewEvPop", "viewMeetingList", "layLanes", "gridBox", "pzStarts", "pzZones", "pzWhy", "batchSync", "endSingle", "presentersLabel", "placeOf", "okHex", "renderBody",
   /* 새 화면 — 찾기, 주소, 글로 복사, 내 시간, 창 */
   "calCount", "calText", "viewFind", "findItems", "parseDay", "hashOf", "readHash", "confCell", "blockPeople", "allDayRow", "pendClash", "pzDropMany", "pzFits", "pendRow",
   "viewPickCard", "viewLoad", "viewMeetingRow", "mtWhen", "rgMonths", "viewSemForm", "avRuns", "avPut", "avReplace", "avPrev", "avHits", "avSlots", "usualSlots", "viewExceptionModal", "viewSubscribeModal", "evClashHtml", "xHitsHtml",

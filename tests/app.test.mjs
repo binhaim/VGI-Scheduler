@@ -642,7 +642,7 @@ test("주간 뷰는 월~금이 기본이고 주말은 토글로 보인다", () =
   reset({ recur: null });
   state.tab = "calendar";
   let { html } = app.viewCalWeek(new Date());
-  const heads = (h) => [...h.matchAll(/class="wk-dh[^"]*"[^>]*><b>[^<]*<\/b><span>(.)<\/span>/g)].map((m) => m[1]).join("");
+  const heads = (h) => [...h.matchAll(/class="wk-dh[^"]*"[^>]*><span>(.)<\/span><b>/g)].map((m) => m[1]).join("");
   assert.equal(heads(html), "월화수목금");
   state.calWeekend = true;
   ({ html } = app.viewCalWeek(new Date()));
@@ -757,13 +757,13 @@ test("미팅마다 다른 색이 배정되고 등록 순서에 따라 안정적�
   reset({ recur: null });
   state.meetings.mt2 = { ...state.meetings.mt1, title: "B", ts: 2 };
   state.meetings.mt3 = { ...state.meetings.mt1, title: "C", ts: 3 };
-  const hues = ["mt1", "mt2", "mt3"].map((id) => app.meetingHue(id));
-  assert.equal(new Set(hues).size, 3);                          // 서로 다르다
-  assert.equal(hues[0], 312);                                    // 첫 미팅은 로고의 보라
-  const min = Math.min(...[[0,1],[0,2],[1,2]].map(([a,b]) => {
-    const d = Math.abs(hues[a] - hues[b]); return Math.min(d, 360 - d); }));
-  assert.ok(min >= 60, `색상 간격이 좁다: ${hues} (최소 ${min}°)`);
+  for (let i = 4; i < 40; i++) state.meetings["mt" + i] = { ...state.meetings.mt1, title: "M" + i, ts: i };
+  const ids = Object.keys(state.meetings), hues = ids.map((id) => app.meetingHue(id));
+  /* 이어서 등록한 다섯은 모두 다르다 — 한 바퀴 돌아 처음으로 이어지는 곳까지 */
+  hues.forEach((h, i) => assert.ok(!hues.slice(i + 1, i + 5).includes(h), `${i}번째부터 겹친다: ${hues.slice(i, i + 5)}`));
   assert.equal(app.meetingHue("mt2"), hues[1]);                  // 다시 계산해도 같다
+  /* 진하게 칠한 블록의 글자도, 옅은 블록의 글자도 읽힌다 */
+  ids.forEach((id) => assert.ok(contrast(app.meetingColorPastel(id), app.meetingColor(id)) >= 7, id));
 });
 
 test("트레이·보드 블록·선택 패널이 미팅 색을 쓰고, 패널에 참석 인원이 나온다", () => {
@@ -783,10 +783,10 @@ test("트레이·보드 블록·선택 패널이 미팅 색을 쓰고, 패널에
   for (const id of ["mt1", "mt2"]) assert.ok(contrast(app.meetingColorPastel(id), app.meetingColor(id)) >= 7, id);
   /* 선택 패널: 무엇을 들고 있고 누가 오는지 */
   assert.match(html, /pz-cur/);
-  assert.match(textOf(html), /참석 2명 — 오경준, 박경문/);
+  assert.match(textOf(html), /오경준, 박경문/);
   assert.match(textOf(html), /수 14:00~15:00에 놓음/);              // 이미 보드에 있는 위치
   state.batch.pick = "mt2";
-  assert.match(textOf(app.viewBatchCard()), /참석 1명 — 이태영/);
+  assert.match(app.viewBatchCard(), /class="pw">이태영</);
   assert.match(app.viewBatchCard(), /아직 안 놓음/);
   state.batch = null;
 });
@@ -956,11 +956,11 @@ test("조정자가 아니면 미팅·설정 탭이 숨고, 직접 들어와도 �
   assert.doesNotMatch(tabs(), /data-tab="meetings"/);
   assert.doesNotMatch(tabs(), /data-tab="members"/);
   let body = globalThis.document.getElementById("app").innerHTML;
-  assert.match(body, /조정자 전용/);
-  assert.match(body, /본인을 선택/);
+  assert.match(body, /조정자만 쓰는 화면/);
+  assert.match(body, /본인을 골라/);
   assert.doesNotMatch(body, /박경문|이태영/);          // 누가 조정자인지는 밝히지 않는다
   state.tab = "members"; app.doRender();
-  assert.match(globalThis.document.getElementById("app").innerHTML, /조정자 전용/);
+  assert.match(globalThis.document.getElementById("app").innerHTML, /조정자만 쓰는 화면/);
   state.me = "m2"; app.doRender();
   assert.match(tabs(), /data-tab="meetings"/);
 });
@@ -1145,6 +1145,35 @@ test("시간표 블록에 미팅이 아닌 종류는 꼬리표로 구분해 보�
   assert.match(html, /\[논문 리딩\] CE 위클리/);             // 툴팁엔 전체 이름
   assert.match(html, /\[미팅\] 그냥 미팅/);
   assert.ok(html.includes(`--pc:${app.meetingColor("mt1")}`), "블록은 미팅색 — 종류는 꼬리표가 말한다");
+});
+
+test("이름이 이미 종류를 말하면 꼬리표를 또 붙이지 않는다", () => {
+  reset({ recur: null });
+  state.tab = "calendar"; state.calWeek = WS;
+  Object.assign(state.meetings.mt1, { type: "paper", title: "Reading Group" });
+  app.confirmMeeting("mt1", D(WED, 14), D(WED, 14, 40));
+  assert.doesNotMatch(app.viewCalWeek(new Date()).html, /btag/);
+});
+
+test("전체 보기에서는 내 미팅에만 테두리를 두르고, 그 뜻을 위에 적어 둔다", () => {
+  reset({ recur: null });
+  state.tab = "calendar"; state.calMode = "week"; state.calWeek = WS; state.me = "m1";
+  state.meetings.mt2 = { ...state.meetings.mt1, title: "남의 미팅", participants: { m3: true }, leads: null, ts: 2 };
+  app.confirmMeeting("mt1", D(WED, 14), D(WED, 14, 40)); app.confirmMeeting("mt2", D(WED, 16), D(WED, 16, 40));
+  const cls = (title) => { const h = app.viewCalWeek(new Date()).html, i = h.indexOf(`<span>${title}</span>`); return /class="(wk-blk[^"]*)"/.exec(h.slice(h.lastIndexOf("<button", i), i))[1]; };
+  state.calMember = "";
+  assert.match(cls("CE 위클리"), /\bmine\b/);
+  assert.doesNotMatch(cls("남의 미팅"), /\bmine\b/);
+  assert.match(app.viewCalendar(), /class="lgd"[^>]*><i><\/i>내 미팅</);
+  /* 내 것만 볼 때와 '나'를 안 골랐을 때는 나눌 것이 없다 */
+  state.calMember = "m1"; assert.doesNotMatch(app.viewCalendar(), /class="lgd"/);
+  state.calMember = ""; state.me = ""; assert.doesNotMatch(app.viewCalendar(), /class="lgd"|\bmine\b/);
+  /* 끝난 미팅이라고 모양이 달라지지 않는다 — 테두리의 뜻은 하나뿐이다 */
+  state.me = "m1";
+  const id = app.occurrencesOf("mt1")[0], ev = state.events[id], old = { ...ev, start: Date.now() - 7200000, end: Date.now() - 3600000 };
+  assert.match(app.weekBlockHtml(old, { h: 60, w: 1 }, ""), /\bmine\b/);
+  assert.doesNotMatch(app.weekBlockHtml(old, { h: 60, w: 1 }, ""), /\bpast\b/);
+  state.calMember = ""; state.me = "";
 });
 
 test("월간 뷰에도 같은 꼬리표가 붙는다", () => {
@@ -1924,7 +1953,81 @@ test("그 주 회차를 이미 한 미팅은 어느 길로 놓아도 그 주에 
 test("격주 미팅은 이번 주에 이미 했으면 두 주 뒤부터 놓인다", () => {
   const recur = { ...OPEN, interval: 2 };
   tuesday({ recur }); clock(NOON, () => { onBoard(MON); drop(THU, 14); }); assert.equal(state.batch.pend.mt1.wk, A(MON, 14));
-  tuesday({ recur }); clock(NOON, () => { onBoard(MON); app.pzTake("mt1"); app.autoPlace(); }); assert.deepEqual([state.batch.week, state.batch.pend.mt1.wk], [A(MON, 7), A(MON, 14)]);
+  tuesday({ recur }); clock(NOON, () => { onBoard(MON); app.pzTake("mt1"); app.autoPlace(); }); assert.deepEqual([state.batch.week, state.batch.pend.mt1.wk], [A(MON, 14), A(MON, 14)], "놓인 주를 보여 준다");
+});
+
+/* 미팅 수정 창에서 몇 칸만 바꿔 저장 — 확인 창이 떴으면 그 글을 돌려준다 */
+const edit = (over, id = "mt1") => {
+  const m = JSON.parse(JSON.stringify(state.meetings[id])), rk = app.recurKey(m), d = { id, ...m, leads: m.leads || {}, recur: rk, recurOpen: !rk || app.isOpenRecur(m), recurUntil: m.recurrence?.until || A(MON, 28) }, c = globalThis.confirm;
+  let text = ""; globalThis.confirm = (t) => { text = t; return true; }; state.mtDraft = { ...d, ...over, base: d };
+  try { app.saveMeetingDraft(); } finally { globalThis.confirm = c; } return text;
+};
+const live = (id) => slots(id).filter((_, i) => app.isLive(state.events[app.occurrencesOf(id)[i]]));
+
+test("격주 미팅은 남아 있는 다음 회차의 주부터 놓인다 — 그 회차가 옛 자리에 남지 않는다", () => {
+  /* 매주 하던 미팅을 이번 주에 하고 나서 격주로 바꿨다 — 다음 회차는 다음 주에 남아 있다 */
+  const turn = (go, until) => { tuesday(until ? { recur: { freq: "weekly", interval: 1, until } } : {}); clock(NOON, () => { edit({ recur: "w2" }); onBoard(MON); go(); app.applyBatch(); }); };
+  turn(() => drop(THU, 14)); assert.deepEqual(slots("mt1").slice(0, 3), [D(TUE, 10), D(A(THU, 7), 14), D(A(THU, 21), 14)]);
+  turn(() => { app.pzTake("mt1"); app.autoPlace(); assert.equal(state.batch.week, A(MON, 7)); }); assert.deepEqual(weeksOf("mt1").slice(0, 3), [MON, A(MON, 7), A(MON, 21)]);
+  /* 종료일 앞에 그 회차가 남아 있으면 '남은 회차가 없다'고 막지 않는다 */
+  turn(() => { assert.equal(app.pzWhy("mt1", D(THU, 14), D(THU, 15)), ""); assert.equal(drop(THU, 14), true); }, A(MON, 13)); assert.deepEqual(slots("mt1"), [D(TUE, 10), D(A(THU, 7), 14)]);
+  /* 쉬는 주에 놓아 두었다가 그 시각이 지나 적용해도 */
+  tuesday({ recur: { ...OPEN, interval: 2 } }); clock(D(A(MON, 7), 9), () => { onBoard(A(MON, 7)); drop(A(TUE, 7), 14); }); clock(D(A(WED, 7), 12), () => app.applyBatch());
+  assert.deepEqual(slots("mt1").slice(0, 3), [D(TUE, 10), D(A(TUE, 14), 14), D(A(TUE, 28), 14)]);
+});
+
+test("앱이 미루다 닿은 주를 쉬기로 했거나 따로 옮겨 뒀으면 그 주는 그대로 두고 그다음 주부터 놓는다", () => {
+  const next = (id) => app.occurrencesOf(id)[1];
+  [["취소", () => app.setOccCancel(next("mt1"), true, true)], ["옮김", () => app.moveOccurrence(next("mt1"), D(A(WED, 7), 9), D(A(WED, 7), 10))]].forEach(([say, set]) => {
+    const at = say === "취소" ? D(A(TUE, 7), 10) : D(A(WED, 7), 9);
+    [() => { onBoard(MON); drop(THU, 14); }, () => { onBoard(MON); app.pzTake("mt1"); app.autoPlace(); }].forEach((go) => {
+      tuesday(); clock(D(MON, 8), set); const ev = { ...state.events[next("mt1")] };
+      clock(NOON, () => { go(); assert.deepEqual([state.batch.pend.mt1.wk, state.batch.week], [A(MON, 14), A(MON, 14)], say); app.applyBatch(); });
+      assert.equal(slots("mt1")[1], at); assert.deepEqual([state.events[next("mt1")].status, state.events[next("mt1")].moved], [ev.status, ev.moved], say);
+    });
+  });
+  /* 놓아 둔 사이에 시각이 지나 미뤄질 때도 */
+  reset({ recur: OPEN }); clock(D(MON, 8), () => { app.confirmMeeting("mt1", D(FRI, 14), D(FRI, 15)); app.setOccCancel(next("mt1"), true, true); });
+  clock(D(TUE, 9), () => { onBoard(MON); drop(TUE, 13); }); clock(D(TUE, 15), () => app.applyBatch());
+  assert.deepEqual(live("mt1").slice(0, 2), [D(FRI, 14), D(A(TUE, 14), 13)]);
+  /* 그 주를 직접 고르면 그 주부터 */
+  tuesday(); clock(NOON, () => { app.setOccCancel(next("mt1"), true, true); onBoard(A(MON, 7)); drop(A(THU, 7), 14); }); assert.equal(state.batch.pend.mt1.wk, A(MON, 7));
+});
+
+test("앞 주부터로 놓아 둔 미팅을 뒤 주에서 고치면 시작 주는 그대로다 — 말, 보드, 저장이 모두 같다", () => {
+  const at = (n) => [state.batch.pend.mt1.wk, state.batch.week, state.batch.placed.mt1?.s], start = (recur, h = 8) => { tuesday({ recur }); clock(D(MON, h), () => { onBoard(MON); drop(WED, 14); app.batchGoWeek(A(MON, 14)); }); };
+  start(OPEN); assert.equal(clock(D(MON, 8), () => said(() => drop(A(THU, 14), 16))), ""); assert.deepEqual(at(), [MON, A(MON, 14), D(A(THU, 14), 16)]);
+  /* 고친 주의 회차를 당겨서 이미 했어도 — 시작 주가 그대로라 미룰 까닭이 없다 */
+  tuesday(); clock(D(MON, 8), () => app.moveOccurrence(app.occurrencesOf("mt1")[2], D(WED, 9), D(WED, 10)));
+  clock(NOON, () => { onBoard(A(MON, 7)); drop(A(WED, 7), 14); app.batchGoWeek(A(MON, 14)); assert.equal(said(() => drop(A(THU, 14), 16)), ""); });
+  assert.deepEqual(at().slice(0, 2), [A(MON, 7), A(MON, 14)]);
+  /* 격주는 두 주의 배수만큼 떨어진 주에서만. 엇갈린 주에 놓으면 그 주부터다 */
+  const W2 = { ...OPEN, interval: 2 };
+  start(W2); clock(D(MON, 8), () => drop(A(THU, 14), 16)); assert.deepEqual(at(), [MON, A(MON, 14), D(A(THU, 14), 16)]);
+  start(W2); clock(D(MON, 8), () => { app.batchGoWeek(A(MON, 7)); drop(A(THU, 7), 16); app.applyBatch(); }); assert.deepEqual(slots("mt1").slice(0, 3), [D(TUE, 10), D(A(THU, 7), 16), D(A(THU, 21), 16)], "고른 주 앞의 회차는 그대로");
+  /* 맞바꾸면 둘 다 같은 주부터 */
+  start(OPEN); state.meetings.mt2 = { ...state.meetings.mt1, title: "나", ts: 2 }; clock(D(MON, 8), () => app.pzDropMany([["mt1", D(A(FRI, 14), 9), D(A(FRI, 14), 10)], ["mt2", D(A(WED, 14), 14), D(A(WED, 14), 15)]]));
+  assert.deepEqual([state.batch.pend.mt1.wk, state.batch.pend.mt2.wk], [A(MON, 14), A(MON, 14)]);
+  /* 뒤 주에서 원래 자리로 되돌려 놓으면 바뀐 것이 없다 */
+  start(OPEN); clock(D(MON, 8), () => drop(A(TUE, 14), 10)); assert.deepEqual(state.batch.pend, {});
+});
+
+test("미뤄서 놓은 까닭과 주를 맞게 말한다", () => {
+  tuesday(); clock(NOON, () => { onBoard(MON); app.batchGoWeek(A(MON, 7)); assert.match(said(() => drop(THU, 14)), /이번 주 회차는 이미 지나서 다음 주부터로/); assert.equal(state.batch.week, A(MON, 7), "보고 있던 주가 아니라 놓은 시각에서 센다"); });
+  tuesday(); clock(D(MON, 8), () => app.moveOccurrence(app.occurrencesOf("mt1")[1], D(WED, 9), D(WED, 10)));
+  clock(NOON, () => { onBoard(A(MON, 7)); assert.match(said(() => drop(A(THU, 7), 14)), /그 주 회차는 이미 해서 .*주부터로/); });
+  /* 자동 배치 — 늦게 시작하는 것은 따로 */
+  tuesday(); state.meetings.mt2 = { ...state.meetings.mt1, title: "나", participants: { m2: true }, location: "", status: "planning", ts: 2 };
+  clock(D(MON, 8), () => app.moveOccurrence(app.occurrencesOf("mt1")[1], D(WED, 9), D(WED, 10)));
+  assert.match(clock(NOON, () => { onBoard(MON); app.pzTake("mt1"); return said(() => app.autoPlace()); }), /2개를 다음 주부터로 놓았습니다 · 그중 1개는 \d+\/\d+ 주부터/);
+});
+
+test("늦게 적용해 밀린 미팅의 옛 회차와 겹치게 되면 그 날짜를 알린다", () => {
+  const go = (h) => { reset({ recur: OPEN }); state.meetings.mt2 = { ...state.meetings.mt1, title: "나", location: "", ts: 2 };
+    clock(D(MON, 8), () => { app.confirmMeeting("mt1", D(FRI, 14), D(FRI, 15)); app.confirmMeeting("mt2", D(WED, 10), D(WED, 11)); });
+    clock(D(TUE, 9), () => { onBoard(MON); drop(TUE, 13); app.pzDropWeek("mt2", D(FRI, 14), D(FRI, 15)); assert.deepEqual(app.pendClash("mt2"), []); });
+    return clock(D(TUE, h), () => said(() => app.applyBatch())); };
+  assert.match(go(15), new RegExp(`${Number(FRI.slice(5, 7))}/${Number(FRI.slice(8))}에 겹치는 미팅이 있습니다`)); assert.doesNotMatch(go(10), /겹치는/);
 });
 
 test("이번 주에 끝나는 미팅을 이미 했으면 놓을 자리가 없고, 종료일 뒤로 넘어가지 않는다", () => {
@@ -1975,6 +2078,9 @@ test("한 회차만 옮겨 둔 격주 미팅의 자리를 바꾸거나 쉬는 �
   assert.deepEqual(slots("mt1"), [D(WED, 10), D(A(TUE, 14), 15)]);
   reset({ recur: recur(60) }); clock(D(MON, 8), () => { app.confirmMeeting("mt1", D(WED, 9), D(WED, 10)); [A(WED, 21), A(THU, 7)].forEach((d) => { app.retimeSeries("mt1", D(d, 9), D(d, 10)); oncePerWeek("mt1"); }); });
   assert.deepEqual(weeksOf("mt1"), [0, 7, 21, 35, 49].map((n) => A(MON, n)));
+  /* 뒤에서 홀짝을 한 번 바꿔 둔 미팅을 앞 주부터 또 바꾼다 — 이미 회차가 있는 주를 빈 주로 보고 하나 더 만들지 않는다 */
+  reset({ recur: recur(90) }); clock(D(MON, 8), () => { app.confirmMeeting("mt1", D(WED, 9), D(WED, 10)); [A(FRI, 35), A(TUE, 14)].forEach((d) => { app.retimeSeries("mt1", D(d, 9), D(d, 10)); oncePerWeek("mt1"); }); });
+  assert.deepEqual(weeksOf("mt1").slice(0, 5), [0, 14, 28, 42, 56].map((n) => A(MON, n)));
 });
 
 test("아직 시작 전인 매주 미팅을 앞으로 당기면 더한 회차나 예전 기록이 있어도 사이 주가 모두 생긴다", () => {
