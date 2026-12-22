@@ -6,13 +6,15 @@
     "node": ">=22"
   },
   "scripts": {
-    "check": "node --check calendar/calendar.js && node --check calendar/generate.js && node --check tests/harness.mjs",
+    "check": "node --check calendar/calendar.js && node --check calendar/generate.js && node --check calendar/conferences.js && node --check tests/harness.mjs",
     "generate:feeds": "node calendar/generate.js",
+    "generate:conferences": "node calendar/conferences.js",
     "test": "node --test calendar/*.test.js tests/*.test.mjs",
     "preview": "node tests/preview.mjs"
   },
   "dependencies": {
-    "ical-generator": "^11.1.0"
+    "ical-generator": "^11.1.0",
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
     "ical.js": "^2.2.1"

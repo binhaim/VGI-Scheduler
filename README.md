@@ -55,6 +55,20 @@ npm test                                     # 피드 생성 로직 테스트
 npm run generate:feeds -- --output ./_feeds   # 실제 DB로 직접 생성해보기
 ```
 
+## 주요 AI 학회 마감 (자동)
+
+ARR·ICML·IJCAI·CVPR·NeurIPS·AAAI·ECCV·ICCV·ICLR·MICCAI(+ ACL·EMNLP·NAACL·WACV 등 선택)의 마감(초록·논문·리버탈·결과)과 학회 기간이
+시간표(종일 줄·월간 칸)와 위쪽 **다가오는 학회 마감** 줄에 한국 시간으로 뜹니다.
+
+- 생성기: [`calendar/conferences.js`](calendar/conferences.js) — [ccfddl/ccf-deadlines](https://github.com/ccfddl/ccf-deadlines)의 YAML을 받아
+  `conferences.json`(앱이 읽음)과 `conferences.ics`(기본 학회 마감 구독용)를 만듭니다. ARR은 ACL·EMNLP·NAACL·EACL 회차의 ARR 제출 마감을 모아 만듭니다
+- 갱신: 배포 워크플로와 같이 (push 시 + 2시간마다). 받지 못한 학회는 직전 배포 값을 그대로 씁니다
+- DB(RTDB)는 쓰지 않습니다. 어떤 학회를 띄울지는 사람마다 브라우저(localStorage `vgi.confs`)에 저장
+
+```bash
+npm run generate:conferences -- --output ./_conf/conferences.json   # 직접 받아 보기
+```
+
 ## 남은 작업
 
 - [ ] (선택) 관리자 권한 분리 — Firebase Auth + 규칙. 현재는 "링크 아는 사람 전부 편집" 모델

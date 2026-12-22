@@ -11,7 +11,7 @@ const EXPORTS = [
   "confirmMeeting", "unconfirmMeeting", "moveOccurrence", "addOccurrence", "swapOccurrence",
   "setOccCancel", "deleteOccurrence", "occurrencesOf", "seriesStarts", "syncSeries",
   "memberBusy", "memberAway", "awayOf", "locationBusy", "calEventsByDate",
-  "weekOf", "addDays", "recurKey", "isLive",
+  "weekOf", "addDays", "recurKey", "isLive", "fmtDate",
   "viewCalendar", "viewCalWeek", "viewMeetings", "viewMeetingCard", "viewOccurrences",
   "doRender", "namesWithLead", "viewMeetingForm", "saveMeetingDraft", "viewEventModal", "isManager", "managerIds", "canEditAv", "viewMembers", "viewCalEditBar",
   /* 퍼즐 배치 보드 */
@@ -25,7 +25,7 @@ const EXPORTS = [
   "rgWeeks", "rgSeats", "rgRoster", "rgFill", "rgPlan", "rgClear", "rgPlace", "rgSkip", "rgUnskip", "rgReorder",
   "rgToggleRoster", "rgCursor", "rgCounts", "rgCandidates", "rgMtId", "rgSemId", "rgNextSemId", "rgNextSemDraft",
   "rgCreateSem", "rgPresentersOf", "rgText", "canEditPaper", "viewReading", "weekBlockHtml", "viewWeekSelBar",
-  "rgSplit", "rgSetSplit", "rgSetRank", "rgRankOf", "rgSeatGroup", "rgSlots",
+  "rgSplit", "rgSetSplit", "rgSetRank", "rgRankOf", "rgSeatGroup", "rgSlots", "confByDate", "confShown", "confToggle", "viewConfStrip",
 ];
 
 function installDomStubs() {

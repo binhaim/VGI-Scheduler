@@ -1222,6 +1222,30 @@
   /* 끌고 다니는 블록 고스트 — 초록 칸 위에서는 그 자리에 스냅 */
   /* 고스트는 transform 으로만 움직인다 — left/top 은 매 프레임 레이아웃을 다시 잡는다.
      자유 이동엔 transition 을 두지 않는다(커서보다 늦게 따라와 '랙'처럼 보임). 스냅될 때만 짧게. */
+  /* ===== 주요 AI 학회 — 마감·학회 기간 ===== */
+  .cf-chip{display:flex;align-items:baseline;gap:4px;font-size:11px;line-height:1.3;padding:2px 6px;margin:0 0 2px;border-radius:4px;
+    text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--cfc);background:var(--cfb);border-left:3px solid var(--cfc);}
+  .cf-chip b{font-weight:800;}
+  .cf-chip .cf-t{font-weight:500;opacity:.8;overflow:hidden;text-overflow:ellipsis;}
+  .cf-chip:hover{filter:brightness(.96);text-decoration:none;}
+  .cf-chip.dl,.cf-up{--cfc:hsl(352,62%,40%);--cfb:hsl(352,80%,96%);}
+  .cf-chip.k-abstract,.cf-up.k-abstract{--cfc:hsl(25,75%,36%);--cfb:hsl(30,90%,94%);}
+  .cf-chip.k-rebuttal,.cf-chip.k-decision,.cf-up.k-rebuttal,.cf-up.k-decision{--cfc:hsl(215,40%,38%);--cfb:hsl(215,60%,95%);}
+  .cf-chip.cf{--cfc:hsl(265,35%,40%);--cfb:hsl(265,50%,95%);border-left-style:dotted;}
+  .cf-chip.cf.first{border-left-style:solid;}
+  .agg-events .cf-chip{margin:0 0 3px;}
+  .cf-strip{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:0 0 10px;font-size:12px;}
+  .cf-strip-l{font-size:11px;font-weight:800;letter-spacing:.04em;color:var(--muted);margin-right:2px;}
+  .cf-up{display:inline-flex;align-items:baseline;gap:4px;padding:3px 9px;border-radius:999px;text-decoration:none;
+    color:var(--cfc);background:var(--cfb);font-size:12px;white-space:nowrap;}
+  .cf-up em{font-style:normal;font-weight:800;font-size:11px;}
+  .cf-up b{font-weight:800;}
+  .cf-up span{opacity:.75;font-size:11px;}
+  .cf-up:hover{text-decoration:none;filter:brightness(.96);}
+  .cf-strip-btn{margin-left:auto;}
+  .cf-panel{border:1px solid var(--line-2);border-radius:var(--r-sm);padding:10px 12px;margin:-4px 0 12px;background:var(--surface);}
+  .cf-panel-h{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:13px;}
+  .cf-panel-h .btn{margin-left:auto;}
   /* ===== 리딩 그룹 — 학기별 발표 순서 ===== */
   .rg-head{align-items:flex-start;}
   .rg-h-sub{font-size:13px;font-weight:600;color:var(--muted);margin-left:4px;letter-spacing:0;}
@@ -1610,6 +1634,8 @@ let state={
   // 리딩 그룹 탭 — 어떤 미팅의 어느 학기 로테이션을 보나, 클릭으로 집은 발표자, 다음 학기 만들기 초안
   rgMt:'', rgSem:'', rgPick:null, rgSemDraft:null,
   rgRosterOpen:false,  // '명단 편집' 접힘 — 다시 그려도 열린 채로 (토글할 때마다 화면 전체를 다시 그린다)
+  // 주요 AI 학회 — conferences.json(배포 때 자동 생성). 고른 학회·숨김은 이 브라우저에 (vgi.confs / vgi.confHide)
+  confs:null, confSel:null, confHide:false, confPanel:false,
   // Calendar 탭
   calMode:'week',
   calHideOff:false,  // 취소된 회차 숨기기 (설정은 localStorage vgi.calHideOff)                         // 'week'(기본) | 'month' — start()에서 저장값 복원
@@ -3246,8 +3272,86 @@ function viewCalendar(){
         <select class="agg-member" data-act="caltype" aria-label="종류 필터">${typeOpts}</select>
       </div>
     </div>
+    ${viewConfStrip()}
     ${view.html}
   </div>`;
+}
+
+/* ======== 주요 AI 학회 — 마감·학회 기간 ========
+   배포 워크플로가 2시간마다 ccfddl/ccf-deadlines에서 받아 conferences.json을 만든다(calendar/conferences.js).
+   여기선 읽어서 시간표의 종일 줄·월간 칸·위쪽 '다가오는 마감' 줄에 그린다. 어떤 학회를 볼지는 사람마다(이 브라우저). */
+const CONF_REMOTE='https://binhaim.github.io/VGI-Scheduler/';
+const CONF_BASE=/^https?:/.test(location.protocol)&&!/^(localhost|127\.)/.test(location.hostname)?SITE_BASE:CONF_REMOTE;
+async function loadConferences(){
+  for(const u of [...new Set([SITE_BASE+'conferences.json',CONF_REMOTE+'conferences.json'])]){
+    try{
+      const r=await fetch(u,{cache:'no-cache'}); if(!r.ok) continue;
+      const d=await r.json();
+      if(d&&Array.isArray(d.items)){ state.confs=d; render(); return true; }
+    }catch(e){}
+  }
+  return false;
+}
+/* 지금 보이는 학회 key — 고른 적 없으면 기본(on) 목록 */
+function confShown(){
+  const keys=state.confs?.keys||[];
+  if(Array.isArray(state.confSel)) return new Set(state.confSel.filter(k=>keys.some(x=>x.key===k)));
+  return new Set(keys.filter(k=>k.on).map(k=>k.key));
+}
+function confToggle(key){
+  const on=confShown(); on.has(key)?on.delete(key):on.add(key);
+  state.confSel=[...on]; lsSet('vgi.confs',JSON.stringify(state.confSel));
+}
+/* 날짜(한국 시간 기준 그 날) → 그 날의 마감·학회 기간 */
+function confByDate(from,to){
+  const out={}; if(!state.confs||state.confHide) return out;
+  const on=confShown(), push=(ds,o)=>{ if(ds>=from&&ds<=to) (out[ds]=out[ds]||[]).push(o); };
+  for(const it of state.confs.items){
+    if(!on.has(it.key)) continue;
+    if(it.start&&it.end&&it.end>=from&&it.start<=to)
+      for(let ds=it.start>from?it.start:from, g=0; ds<=it.end&&ds<=to&&g<40; ds=addDays(ds,1),g++) push(ds,{t:'cf',it,first:ds===it.start});
+    for(const d of it.deadlines||[]) push(fmtDate(new Date(d.at)),{t:'dl',it,d});
+  }
+  for(const k in out) out[k].sort((a,b)=>(a.t==='dl'?0:1)-(b.t==='dl'?0:1)||(a.d?.at||0)-(b.d?.at||0));
+  return out;
+}
+const confShortName=it=>it.key==='arr'?'ARR':String(it.name).replace(/ \d{4}$/,'');
+const confDlLabel=(it,d)=>it.key==='arr'?'마감':d.label;
+function confTitle(o){
+  const it=o.it;
+  if(o.t==='dl'){ const d=o.d;
+    return `${it.name} ${d.label} — ${mdLabel(fmtDate(new Date(d.at)))}(${WD[new Date(d.at).getDay()]}) ${hm(d.at)} 한국 시간 · 공지 ${d.wall} ${d.tz}${d.note?` · ${d.note}`:''}${it.link?' · 누르면 학회 사이트':''}`; }
+  return `${it.name} · ${it.full||''} · ${mdLabel(it.start)}~${mdLabel(it.end)}${it.place?` · ${it.place}`:''}${it.link?' · 누르면 학회 사이트':''}`;
+}
+function confChip(o){
+  const it=o.it, href=it.link?`href="${esc(it.link)}" target="_blank" rel="noopener"`:'';
+  if(o.t==='dl') return `<a class="cf-chip dl k-${esc(o.d.kind)}" ${href} title="${esc(confTitle(o))}"><b>${esc(confShortName(it))}</b> ${esc(confDlLabel(it,o.d))} <span class="cf-t">${hm(o.d.at)}</span></a>`;
+  return `<a class="cf-chip cf${o.first?' first':''}" ${href} title="${esc(confTitle(o))}"><b>${esc(it.name)}</b>${o.first&&it.place?` <span class="cf-t">${esc(it.place.split(/[;,(]/)[0].trim())}</span>`:''}</a>`;
+}
+/* 시간표 위 — 다가오는 마감 (75일 안, 가까운 순) + 학회 고르기 */
+function viewConfStrip(){
+  if(!state.confs) return '';
+  const td=fmtDate(new Date()), now=Date.now(), lim=now+75*86400000, on=confShown();
+  const up=state.confHide?[]:state.confs.items.filter(it=>on.has(it.key))
+    .flatMap(it=>(it.deadlines||[]).filter(d=>d.at>now&&d.at<lim).map(d=>({t:'dl',it,d})))
+    .sort((a,b)=>a.d.at-b.d.at).slice(0,6);
+  const dday=at=>{const n=Math.round((new Date(fmtDate(new Date(at))+'T00:00:00')-new Date(td+'T00:00:00'))/86400000); return n<=0?'오늘':`D-${n}`;};
+  const chips=up.map(o=>`<a class="cf-up k-${esc(o.d.kind)}" ${o.it.link?`href="${esc(o.it.link)}" target="_blank" rel="noopener"`:''} title="${esc(confTitle(o))}">
+      <em>${dday(o.d.at)}</em><b>${esc(confShortName(o.it))}</b> ${esc(confDlLabel(o.it,o.d))} <span>${mdLabel(fmtDate(new Date(o.d.at)))} ${hm(o.d.at)}</span></a>`).join('');
+  const keys=state.confs.keys||[];
+  const upd=state.confs.generated?new Date(state.confs.generated):null;
+  const icsUrl=CONF_BASE+'conferences.ics';
+  const panel=state.confPanel?`<div class="cf-panel">
+      <div class="cf-panel-h"><b>시간표에 띄울 학회</b> <span class="sub">— 이 브라우저에만 저장됩니다</span>
+        <button class="btn ghost sm" data-act="confhide">${state.confHide?'학회 일정 보이기':'학회 일정 모두 숨기기'}</button></div>
+      <div class="rg-tog">${keys.map(k=>`<button type="button" class="grp-tog ${on.has(k.key)?'on':''}" data-act="conftog" data-key="${esc(k.key)}" title="${esc(k.full||k.name)}">${esc(k.name)}</button>`).join('')}</div>
+      <div class="sub" style="margin-top:8px">마감 시각은 <b>한국 시간</b>으로 바꿔 보여 줍니다(AoE 23:59 = 다음 날 20:59). 출처 <a href="https://github.com/ccfddl/ccf-deadlines" target="_blank" rel="noopener">ccfddl</a>${upd?` · ${upd.getMonth()+1}/${upd.getDate()} ${hm(upd.getTime())} 갱신`:''} — 2시간마다 자동으로 받아옵니다. 공식 사이트에서 한 번 더 확인하세요.</div>
+      <div class="calendar-sub-url" style="margin-top:8px"><input type="text" readonly value="${esc(icsUrl)}" aria-label="학회 마감 구독 URL">
+        <div class="calendar-sub-actions"><button class="btn sm" data-act="subcopy" data-url="${esc(icsUrl)}" title="구글·애플 캘린더에 'URL로 구독'하면 기본 학회(ARR·ICML·IJCAI·CVPR·NeurIPS·AAAI·ECCV·ICCV·ICLR·MICCAI) 마감이 들어갑니다">구독 링크 복사</button></div></div>
+    </div>`:'';
+  return `<div class="cf-strip"><span class="cf-strip-l">다가오는 학회 마감</span>
+      ${state.confHide?'<span class="sub">숨김</span>':chips||'<span class="sub">75일 안에 마감이 없습니다</span>'}
+      <button class="btn ghost sm cf-strip-btn${state.confPanel?' on':''}" data-act="confpanel" title="어떤 학회를 띄울지 고르기 · 구독 링크">학회 ${on.size}개 ▾</button></div>${panel}`;
 }
 
 /* ---- 주간 뷰 — 매주 반복되는 그 주의 배치. 여기서 바로 회차를 고친다 ---- */
@@ -3349,11 +3453,12 @@ function viewCalWeek(now){
     const wd=wdOf(ds);
     return `<th class="${ds===todayDs?'today':wd===0?'sun':wd===6?'sat':''}">${mdLabel(ds)}<em>${WD[wd]}</em></th>`;
   }).join('')+'</tr>';
-  /* 종일 예외 줄 */
+  /* 종일 줄 — 학회 마감·기간, 종일 예외 */
+  const cfd=confByDate(days[0],last);
   const allDay=days.map(ds=>{
     const items=(byDate[ds]||[]).filter(o=>o.kind==='x'&&o.allDay);
     count+=items.length;
-    return `<td class="wk-all">${items.map(o=>
+    return `<td class="wk-all">${(cfd[ds]||[]).map(confChip).join('')}${items.map(o=>
       `<button class="wk-chip x allday" style="--pc:${typeColor(o.type==='personal'?'other':o.type)};--pcs:${typeColorSoft(o.type==='personal'?'other':o.type)}"
         ${canEditAv(o.mid)?`data-act="xopen" data-xid="${o.id}"`:''} title="${esc(memberName(o.mid))} · ${esc(o.title)} (${EXC_LABEL[o.type]||'예외'})${canEditAv(o.mid)?' · 클릭하여 수정':''}"
         ><span class="wk-n">${esc(memberName(o.mid))} · ${esc(o.title)}</span></button>`).join('')||''}</td>`;
@@ -3431,6 +3536,7 @@ function viewCalMonth(now){
   const monthStart=new Date(year,month-1,1);
   const gridStart=new Date(monthStart); gridStart.setDate(gridStart.getDate()-gridStart.getDay());
   const byDate=calEventsByDate();
+  const cfd=confByDate(fmtDate(monthStart),fmtDate(new Date(year,month,0)));
   const cells=[];
   const cursor=new Date(gridStart);
   let monthCount=0;
@@ -3459,7 +3565,7 @@ function viewCalMonth(now){
     }).join('');
     cells.push(`<div class="agg-cell${inMonth?'':' out'}${dow===0?' sun':dow===6?' sat':''}${isToday?' today':''}"${mgr?` data-act="caladd" data-date="${ds}" title="누르면 ${mdLabel(ds)} 일정 추가"`:''}>
       <div class="agg-date-num"><span>${cursor.getDate()}</span></div>
-      <div class="agg-events">${html}</div>
+      <div class="agg-events">${inMonth?(cfd[ds]||[]).map(confChip).join(''):''}${html}</div>
     </div>`);
     cursor.setDate(cursor.getDate()+1);
   }
@@ -4317,6 +4423,9 @@ function viewHelp(){
           <p><b>함께 발표</b> — 발표 하나를 두 명이 할 수도 있어요. 이름을 끌어 다른 사람 옆 <b>＋함께</b>에 놓으면 같은 자리에 들어가고, 발표 제목도 하나를 같이 씁니다. 함께 발표도 두 사람 모두 1회로 셉니다.</p></div>
         <div class="tut-section"><h3><span class="tut-num">7</span>내보내기·구독</h3>
           <p>시간표를 <b>PNG</b>나 <b>.ics</b>로 저장하거나, <b>개인 구독</b> 링크를 Google/Apple 캘린더에 등록하면 내 회차와 예외가 자동으로 들어옵니다. 멤버·학기·칸 단위는 <b>설정</b> 탭에서 관리합니다.</p></div>
+        <div class="tut-section"><h3><span class="tut-num">8</span>주요 AI 학회 마감</h3>
+          <p>ARR·ICML·IJCAI·CVPR·NeurIPS·AAAI·ECCV·ICCV·ICLR·MICCAI의 <b>마감(초록·논문·리버탈·결과)</b>과 <b>학회 기간</b>이 시간표에 자동으로 뜹니다. 공개 마감 데이터(ccfddl)를 2시간마다 받아오고, 시각은 <b>한국 시간</b>으로 바꿔 보여 줍니다.
+          시간표 위 <b>다가오는 학회 마감</b> 줄의 <b>학회 ▾</b>에서 띄울 학회를 고르거나(ACL·EMNLP·WACV 등 추가 가능) 숨길 수 있고, 마감만 따로 캘린더에 <b>구독</b>할 수도 있어요. 이름을 누르면 학회 사이트가 열립니다.</p></div>
       </div>
     </div>
   </div>`;
@@ -4446,6 +4555,7 @@ function bindEvents(){
   }
   function handleClick(e){
     if(pzDidDrag){return;}                    // 방금 드래그를 끝냈다 — 이 클릭은 무시
+    if(e.target.closest('a.cf-chip,a.cf-up')) return;   // 학회 링크 — 칸의 '일정 추가'로 번지지 않게
     const t=e.target.closest('[data-act]'); if(!t)return;
     const act=t.dataset.act;
     if(!actAllowed(act,t)) return;
@@ -4483,6 +4593,9 @@ function bindEvents(){
     }
     if(act==='calpickclear'){state.calPick=null;render();return;}
     if(act==='calpng'){exportCalPNG();return;}
+    if(act==='confpanel'){state.confPanel=!state.confPanel;render();return;}
+    if(act==='conftog'){confToggle(t.dataset.key);render();return;}
+    if(act==='confhide'){state.confHide=!state.confHide; lsSet('vgi.confHide',state.confHide?'1':''); render();return;}
     if(act==='calhideoff'){
       state.calHideOff=!state.calHideOff; lsSet('vgi.calHideOff',state.calHideOff?'1':'');
       state.calPick=null; render(); return;
@@ -5248,6 +5361,8 @@ async function start(){
   state.calMember=state.me;                        // 시간표는 '내 주간'부터
   state.calWeekend=lsGet('vgi.calWeekend')==='1';
   state.calHideOff=lsGet('vgi.calHideOff')==='1';
+  state.confHide=lsGet('vgi.confHide')==='1';
+  try{ const cs=JSON.parse(lsGet('vgi.confs')||'null'); if(Array.isArray(cs)) state.confSel=cs; }catch(e){}
   bindEvents();
   const h=location.hash.slice(1);
   if(NAV.some(([k])=>k===h)) state.tab=h;
@@ -5257,6 +5372,7 @@ async function start(){
   if(status==='error'){state.fbError=true;state.loading=false;render();return;}
   watchConnection();
   subscribeAll();
+  loadConferences();
 }
 start();
 </script>

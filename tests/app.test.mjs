@@ -1134,3 +1134,53 @@ test("종류는 무늬로 구분하고, 그 주에 나온 종류만 범례로 �
   app.deleteOccurrence(app.occurrencesOf("mt1")[0]);
   assert.doesNotMatch(app.viewCalWeek(new Date()).html, /ty-legend/);
 });
+
+/* ---- 주요 AI 학회 — conferences.json을 시간표에 ---- */
+test("학회 마감·기간이 시간표 종일 줄·월간 칸·다가오는 마감 줄에 한국 시간으로 뜬다", () => {
+  const day = (n) => app.addDays(app.fmtDate(new Date()), n);
+  const at = (ds, h, m) => new Date(`${ds}T${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:00`).getTime();
+  const dl = day(3), cs = day(5), ce = day(7);
+  Object.assign(state, {
+    tab: "calendar", calMode: "week", calWeek: app.weekOf(dl)[0], calWeekend: true, confSel: null, confHide: false, confPanel: false,
+    confs: {
+      generated: Date.now(), source: "ccfddl/ccf-deadlines",
+      keys: [{ key: "cvpr", name: "CVPR", on: true }, { key: "arr", name: "ARR", on: true }, { key: "acl", name: "ACL", on: false }],
+      items: [
+        { key: "cvpr", id: "cvpr27", name: "CVPR 2027", full: "CVPR", link: "https://cvpr.example/", place: "Seattle, WA", start: cs, end: ce,
+          deadlines: [{ kind: "paper", label: "논문 마감", at: at(dl, 20, 59), tz: "UTC-12", wall: "x" }] },
+        { key: "arr", id: "arr", name: "ARR", link: "", start: null, end: null,
+          deadlines: [{ kind: "paper", label: "ARR 마감", at: at(dl, 21, 0), tz: "UTC-12", wall: "x" }] },
+        { key: "acl", id: "acl27", name: "ACL 2027", link: "", start: dl, end: dl,
+          deadlines: [{ kind: "paper", label: "논문 마감", at: at(dl, 9, 0), tz: "UTC-12", wall: "x" }] },
+      ],
+    },
+  });
+  const by = app.confByDate(day(0), day(10));
+  assert.deepEqual(by[dl].map((o) => o.it.key), ["cvpr", "arr"], "기본이 아닌 ACL은 안 보인다, 마감은 시각 순");
+  assert.equal(by[cs][0].first, true);
+  assert.equal(by[ce].length, 1);
+  let html = app.viewCalendar();
+  assert.match(html, /cf-chip dl k-paper[^>]*href="https:\/\/cvpr\.example\/"[\s\S]*?<b>CVPR<\/b> 논문 마감 <span class="cf-t">20:59/);
+  assert.match(html, /<b>ARR<\/b> 마감/);
+  state.calWeek = app.weekOf(cs)[0];
+  assert.match(app.viewCalendar(), /<b>CVPR 2027<\/b> <span class="cf-t">Seattle/, "학회 첫날엔 장소까지");
+  assert.match(html, /다가오는 학회 마감[\s\S]*D-3/);
+  /* 학회 고르기 — ACL 켜기, CVPR 끄기 */
+  app.confToggle("acl"); app.confToggle("cvpr");
+  assert.deepEqual([...app.confShown()].sort(), ["acl", "arr"]);
+  assert.ok(!app.viewCalendar().includes("CVPR"));
+  /* 월간에도 */
+  state.calMode = "month"; state.calMonth = dl.slice(0, 7);
+  assert.match(app.viewCalendar(), /<b>ACL<\/b> 논문 마감/);
+  /* 모두 숨기기 */
+  state.confHide = true;
+  html = app.viewCalendar();
+  assert.ok(!html.includes("cf-chip"));
+  state.confPanel = true;
+  assert.match(app.viewConfStrip(), /학회 일정 보이기[\s\S]*conferences\.ics/);
+  /* 데이터가 없으면 아무것도 안 그린다 */
+  state.confs = null; state.confHide = false; state.confPanel = false;
+  assert.equal(app.viewConfStrip(), "");
+  assert.doesNotThrow(() => app.viewCalendar());
+  state.calMode = "week"; state.calWeekend = false;
+});
