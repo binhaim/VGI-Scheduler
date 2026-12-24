@@ -1537,6 +1537,67 @@ test("화상회의 주소는 화면에 글자로 풀지 않는다", () => {
   state.calPick = null;
 });
 
+test("미팅의 온라인·오프라인 — 고르면 회차에 따라가고 시간표·상세·글에 보인다", () => {
+  reset();
+  app.confirmMeeting("mt1", D(MON, 14), D(MON, 15));
+  const ids = app.occurrencesOf("mt1");
+  assert.ok(ids.every((id) => !state.events[id].mode), "정하지 않으면 아무것도 적지 않는다");
+  state.calPick = ids[0];
+  assert.doesNotMatch(textOf(app.viewEvPop()), /온라인|오프라인/);
+  /* 미팅 수정 창에서 온라인으로 — 앞으로의 회차 모두 */
+  state.mtDraft = { id: "mt1", ...structuredClone(state.meetings.mt1), recur: "w1", recurOpen: false, recurUntil: A(MON, 21) };
+  state.mtDraft.base = structuredClone(state.mtDraft);
+  assert.match(app.viewMeetingForm(), /id="mtMode"/);
+  state.mtDraft.mode = "online";
+  app.saveMeetingDraft();
+  assert.equal(state.meetings.mt1.mode, "online");
+  assert.ok(ids.every((id) => state.events[id].mode === "online"));
+  assert.match(textOf(app.viewEvPop()), /진행\s*온라인\s*장소\s*세미나실/);
+  assert.match(app.viewCalendar(), /md-online/);
+  assert.match(app.viewMeetingCard("mt1"), /온라인/);
+  assert.match(app.calText(), /CE 위클리 \(온라인\)/);
+  assert.match(app.calICS().text, /진행: 온라인/);
+  /* 이 회차만 오프라인으로 — 다른 회차는 그대로, 미팅을 다시 고쳐도 이 회차는 남는다 */
+  const ev = state.events[ids[1]], d = new Date(Number(ev.start));
+  state.evEdit = { id: ids[1], title: ev.title, type: ev.type, projectId: "", location: ev.location, mode: "offline", participants: { ...ev.participants }, leads: {},
+    date: ds(d), fromMin: d.getHours() * 60 + d.getMinutes(), toMin: d.getHours() * 60 + d.getMinutes() + 60,
+    base: { title: ev.title, type: ev.type, start: Number(ev.start), end: Number(ev.end), participants: structuredClone(ev.participants), leads: {}, projectId: "", location: ev.location, mode: "online" } };
+  assert.match(app.viewEventModal(), /id="evMode"/);
+  app.saveEventEdit();
+  assert.equal(state.events[ids[1]].mode, "offline");
+  assert.equal(state.events[ids[2]].mode, "online");
+  state.mtDraft = { id: "mt1", ...structuredClone(state.meetings.mt1), recur: "w1", recurOpen: false, recurUntil: A(MON, 21) };
+  state.mtDraft.base = structuredClone(state.mtDraft);
+  state.mtDraft.title = "CE 위클리 v2";
+  app.saveMeetingDraft();
+  assert.equal(state.events[ids[1]].mode, "offline", "제목만 고쳤으면 그 회차만 바꾼 진행 방식은 남는다");
+  assert.equal(state.events[ids[2]].title, "CE 위클리 v2");
+  state.calPick = null;
+});
+
+test("기본 Zoom 링크 — 온라인인데 링크가 없는 회차만 그 링크로 참여하고, 장소 겹침으로 치지 않는다", () => {
+  reset();
+  const zoom = "https://example.zoom.us/j/999?pwd=LaB";
+  state.settings = { ...state.settings, zoomUrl: zoom };
+  state.meetings.mt1 = { ...state.meetings.mt1, mode: "online" };
+  app.confirmMeeting("mt1", D(MON, 14), D(MON, 15));
+  const [a] = app.occurrencesOf("mt1");
+  assert.equal(state.events[a].location, "세미나실", "회차에는 복사하지 않는다");
+  state.calPick = a;
+  assert.ok(app.viewEvPop().includes(`href="${zoom}"`));
+  assert.ok(!textOf(app.viewEvPop()).includes("LaB"), "주소를 글자로 풀지 않는다");
+  assert.match(app.calICS().text, /LOCATION:세미나실 https:\/\/example\.zoom\.us/);
+  assert.equal(app.locationBusy(zoom, D(MON, 14), D(MON, 15)), false, "다른 온라인 미팅을 막지 않는다");
+  /* 장소에 자기 링크가 있으면 그것, 오프라인이면 붙이지 않는다 */
+  state.events[a] = { ...state.events[a], location: "https://meet.google.com/abc" };
+  assert.ok(app.viewEvPop().includes('href="https://meet.google.com/abc"'));
+  state.events[a] = { ...state.events[a], location: "세미나실", mode: "offline" };
+  assert.ok(!app.viewEvPop().includes("zoom.us"));
+  /* 설정 화면에서 고친다 — 조정자 동작 */
+  assert.match(app.viewMembers(), /data-act="setzoom"/);
+  state.calPick = null;
+});
+
 test("내 캘린더 구독 창 — 구글·애플 단추와 주소", () => {
   reset(); state.subscribeFor = "m1";
   const html = app.viewSubscribeModal();

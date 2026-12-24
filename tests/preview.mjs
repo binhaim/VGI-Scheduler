@@ -28,7 +28,7 @@ const at=(n,h,m)=>{const d=new Date(MON);d.setDate(d.getDate()+n);d.setHours(h,m
 const dsOf=n=>{const d=new Date(MON);d.setDate(d.getDate()+n);return fmtDate(d);};
 Object.assign(state,{
   loading:false, tab:'meetings',
-  settings:{activeSemester:'sem1',slotMinutes:20,dayStart:9,dayEnd:21,
+  settings:{activeSemester:'sem1',slotMinutes:20,dayStart:9,dayEnd:21,zoomUrl:'https://zoom.us/j/1234567890',
     managers:{m2:true,m3:true}},   // 조정자: 이태영·박경문 — 가림 동작을 바로 볼 수 있게
   members:{m1:{name:'오경준',active:true,ts:1},m2:{name:'이태영',active:true,ts:2},
            m3:{name:'박경문',active:true,ts:3},m4:{name:'임하빈',active:true,ts:4}},
@@ -43,7 +43,7 @@ Object.assign(state,{
     startDate:dsOf(21),endDate:dsOf(25),ts:1}},
   meetings:{
     mt1:{title:'CE 위클리',type:'meeting',durationMin:40,leads:{m1:true,m3:true},participants:{m1:true,m2:true,m3:true},
-      rangeStart:dsOf(0),rangeEnd:dsOf(84),projectId:'p1',location:'세미나실',
+      rangeStart:dsOf(0),rangeEnd:dsOf(84),projectId:'p1',location:'세미나실',mode:'offline',
       description:'',recurrence:{freq:'weekly',interval:1,until:dsOf(42)},status:'planning',ts:1},
     mt2:{title:'논문 리딩',type:'paper',durationMin:60,participants:{m1:true,m4:true},
       rangeStart:dsOf(0),rangeEnd:dsOf(42),projectId:'',location:'304호',
@@ -52,7 +52,7 @@ Object.assign(state,{
       rangeStart:dsOf(0),rangeEnd:dsOf(14),projectId:'p1',location:'세미나실',
       description:'',recurrence:null,status:'planning',ts:3},
     mt4:{title:'Time Series',type:'seminar',durationMin:30,participants:{m2:true,m4:true},
-      rangeStart:dsOf(0),rangeEnd:dsOf(42),projectId:'',location:'',
+      rangeStart:dsOf(0),rangeEnd:dsOf(42),projectId:'',location:'',mode:'online',
       description:'',recurrence:{freq:'weekly',interval:1,until:dsOf(42)},status:'planning',ts:4},
   },
   events:{},

@@ -34,7 +34,8 @@
 ## 3. 데이터 모델 (RTDB, 전부 `vgi/` 아래)
 
 ```
-settings/            { activeSemester(겹치는 날에만 쓴다 — 4절), slotMinutes(지금 10 — 10/20/30/60), dayStart(9), dayEnd(21), managers:{mid:true} }
+settings/            { activeSemester(겹치는 날에만 쓴다 — 4절), slotMinutes(지금 10 — 10/20/30/60), dayStart(9), dayEnd(21), managers:{mid:true},
+                       zoomUrl? }   ← 랩 기본 화상회의 링크 — 온라인인데 장소에 링크가 없는 일정에 보여 줄 때 붙인다
 members/{mid}        { name, email, role, active, ts }
 semesters/{sid}      { name, startDate:"YYYY-MM-DD", endDate, ts }
 availability/{sid}/{mid}/d{0..6}/{HH:MM} = true     ← 주간 반복 "불가" 슬롯 (d+요일번호, 일=0)
@@ -42,7 +43,7 @@ exceptions/{xid}     { mid, title, type(conference|travel|vacation|personal|othe
                        allDay, startDate/endDate(종일) 또는 start/end(ms, 시간지정), ts }
 projects/{pid}       { name, members:{mid:true}, ts }
 meetings/{mtid}      { title, type, participants:{mid:true}, durationMin, rangeStart, rangeEnd,
-                       projectId, location, description, status:'planning'|'confirmed',
+                       projectId, location, mode?:'online'|'offline', description, status:'planning'|'confirmed',
                        recurrence:{freq:'weekly', interval:1|2, until:"YYYY-MM-DD"|null,
                                    open?:true,           ← 종료일 없음('계속') — until은 null
                                    filledUntil?:"YYYY-MM-DD"}|null,   ← 회차를 어디까지 만들어 뒀나
@@ -51,7 +52,7 @@ rotations/{mtid}     { perWeek(기본 2), roster:{mid:순번}, split?:{S,J}, ran
                        weeks:{"월요일 YYYY-MM-DD":{who:{mid:자리(1부터, 같은 번호=함께 발표)}, papers:{mid:"제목"}, note, skip,
                               pushed?, spill?}}, ts }   ← 쉬면서 뒤로 민 주(pushed)와 밀려나 자리가 없어진 마지막 발표자(spill) — 다시 진행할 때 당겨 되돌린다
 events/{evid}        { title, type, start(ms), end(ms), participants:{mid:true},
-                       projectId, location, meetingId?, ts,
+                       projectId, location, mode?, meetingId?, ts,     ← mode: 진행 방식(온라인/오프라인). 없으면 정하지 않음
                        seriesId?,          ← 이 회차가 속한 미팅 id (= mtid)
                        seriesDate?,        ← 이 회차의 매주 자리 날짜 "YYYY-MM-DD" (moved가 아니면 start의 날짜)
                        status?,            ← 'cancelled' (삭제 대신 취소 표시)
@@ -218,6 +219,8 @@ events/{evid}        { title, type, start(ms), end(ms), participants:{mid:true},
 - **발표 순서는 실제 날짜로 센다**(`rgAt`·`rgAhead`) — 회차를 다음 정규 회차 뒤로 옮길 수 있어서, 주 번호로 세면 '다음' 표시가 틀리고 쉬기가 발표자를 앞당긴다.
 - **적던 것을 버리지 않는다** — 창을 닫으면 `다시 열기`가 나온다(`closeDraft`).
 - **리딩 그룹 발표 칸에는 Senior/Junior를 표시하지 않는다**(사용자 요청). 표·복사한 글·PNG 모두. 구분은 명단에만.
+- **진행 방식(`mode`, 2026-12-24)은 장소와 따로 둔다** — 장소에 Zoom 링크가 있어도 모여서 하는 날이 있다. 미팅에서 고르면 장소처럼 앞으로의 회차에 따라가고(`mtChange`), 회차 하나만 바꿀 수도 있다. 비워 두면 아무 표시도 없다. 시간표 블록의 꼬리표(`modeTag`)는 한 줄에 안 들어가면 통째로 가린다(`.bn` wrap).
+- **기본 Zoom 링크(`settings.zoomUrl`)는 회차에 복사하지 않는다** — 화면·.ics·구독 피드에서 `locOf`(피드는 `calendar.js` `eventItem`의 같은 규칙)가 온라인이고 장소에 링크가 없을 때만 붙인다. 링크를 바꾸면 모든 회차에 바로 들어가고, 장소 겹침(`locationBusy`)은 저장된 `location`만 보므로 온라인 미팅끼리 막히지 않는다. 설정 › 온라인 미팅에서 고친다.
 - **화상회의 주소는 글자로 보이지 않는다**(`placeOf`) — 암호가 들어 있다. '참여' 단추와 주소 복사로만 쓴다.
 - 조정자가 아닌 사람에게는 못 누르는 단추를 보여주지 않는다.
 - 아이콘은 Lucide(ISC)에서 쓰는 것만 `ICON`에 넣어 둔다. 이모지는 OS마다 모양이 달라 쓰지 않는다. 글꼴은 Pretendard Variable(CDN).

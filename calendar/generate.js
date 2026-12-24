@@ -24,8 +24,8 @@ export async function loadScheduleData({
   databaseUrl = DEFAULT_DATABASE_URL,
   fetchImpl = fetch,
 } = {}) {
-  const [members, events, exceptions, projects] = await Promise.all(
-    ["members", "events", "exceptions", "projects"].map((path) =>
+  const [members, events, exceptions, projects, settings] = await Promise.all(
+    ["members", "events", "exceptions", "projects", "settings"].map((path) =>
       fetchJson(databaseUrl, `${DB_ROOT}/${path}`, fetchImpl),
     ),
   );
@@ -34,12 +34,13 @@ export async function loadScheduleData({
     events: events || {},
     exceptions: exceptions || {},
     projects: projects || {},
+    settings: settings || {},
   };
 }
 
 /* 내용이 그대로면 지문도 그대로 — 파일을 다시 쓰지 않아 구독자 쪽 갱신 알림이 튀지 않는다 */
-function memberFingerprint({ members, events, exceptions, projects, mid, fallbackDisplayName = "" }) {
-  const selection = buildMemberItems({ members, events, exceptions, projects, mid });
+function memberFingerprint({ members, events, exceptions, projects, settings, mid, fallbackDisplayName = "" }) {
+  const selection = buildMemberItems({ members, events, exceptions, projects, settings, mid });
   const payload = {
     displayName: selection.displayName || fallbackDisplayName,
     items: selection.items.map(({ uid, allDay, start, end, summary, description, location }) => ({
@@ -80,6 +81,7 @@ export async function generateCalendarFeeds({
   events,
   exceptions,
   projects,
+  settings = {},
   outputDir,
   previousManifest = {},
   now = Date.now(),
@@ -100,6 +102,7 @@ export async function generateCalendarFeeds({
       events,
       exceptions,
       projects,
+      settings,
       mid: feedKey,
       fallbackDisplayName: displayName,
     });
@@ -110,6 +113,7 @@ export async function generateCalendarFeeds({
       events,
       exceptions,
       projects,
+      settings,
       mid: feedKey,
       feedUrl,
       generatedAt: updatedAt,

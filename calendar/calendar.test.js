@@ -36,6 +36,7 @@ const events = {
     participants: { m_habin: true, m_jaeho: true },
     projectId: "p_percep",
     location: "세미나실",
+    mode: "offline",
     ts: 10,
   },
   ev_seminar: {
@@ -143,6 +144,8 @@ test("구독 가능한 .ics를 만들고 종일/시각 일정을 정확히 표�
   assert.equal(parsed[1].endDate.toJSDate().toISOString(), "2026-09-10T06:00:00.000Z");
   assert.match(parsed[1].description, /담당: 이재호, 임하빈/);
   assert.match(parsed[1].description, /참여: 이재호, 임하빈/);
+  assert.match(parsed[1].description, /진행: 오프라인/);
+  assert.doesNotMatch(parsed[2].description, /진행:/, "정하지 않은 일정에는 적지 않는다");
   assert.equal(parsed[2].startDate.toJSDate().toISOString(), "2026-09-11T01:00:00.000Z");
 
   /* 같은 일정은 재생성해도 같은 UID여야 캘린더 앱이 중복 등록하지 않는다 */
@@ -247,4 +250,13 @@ test("내용이 그대로면 파일도 그대로, 바뀌면 갱신 시각이 올
   assert.equal(removed.feeds.m_habin.displayName, "임하빈");
   assert.equal(removed.feeds.m_habin.eventCount, 0);
   assert.equal(removedCalendar.getAllSubcomponents("vevent").length, 0);
+});
+
+test("온라인 일정에 장소 링크가 없으면 랩 기본 링크를 넣는다", () => {
+  const settings = { zoomUrl: "https://example.zoom.us/j/1" };
+  const online = { ...data.events.ev_lab, mode: "online" };
+  const pick = (events) => buildMemberItems({ ...data, events, settings, mid: "m_habin" }).items.find((i) => i.id === "ev_lab");
+  assert.equal(pick({ ev_lab: online }).location, "세미나실 https://example.zoom.us/j/1");
+  assert.equal(pick({ ev_lab: { ...online, location: "https://meet.google.com/x" } }).location, "https://meet.google.com/x");
+  assert.equal(pick({ ev_lab: { ...online, mode: "offline" } }).location, "세미나실");
 });

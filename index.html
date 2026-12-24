@@ -244,6 +244,8 @@
   .wk-blk .bx{display:flex;flex-wrap:wrap;align-content:flex-start;column-gap:8px;max-height:calc(var(--ln)*17px + 1px);overflow:hidden}
   .wk-blk .bn{flex:1 1 auto;display:flex;align-items:center;gap:6px;min-width:0;max-width:100%;font-size:14px;font-weight:650;line-height:18px;letter-spacing:-.02em}
   .wk-blk .bn>span:first-child,.wk-blk.x .bn>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  /* 꼬리표(종류·진행·✈)가 이름을 밀어내지 않게 — 한 줄에 안 들어가는 꼬리표는 다음 줄로 넘겨 통째로 가린다 */
+  .wk-blk:not(.x) .bn{flex-wrap:wrap;max-height:1lh;overflow:hidden}
   .wk-blk .bt{flex:none;max-width:100%;font-size:12.5px;font-weight:500;line-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.86}
   .wk-blk .bp{flex:1 0 100%;min-width:0;font-size:12.5px;font-weight:450;line-height:17px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;opacity:.92}
   .wk-blk .bp b{font-weight:650}.wk-blk .bp.pres{font-weight:600}
@@ -812,6 +814,11 @@ const TYPE_SHORT={seminar:'세미나',paper:'논문',conference:'학회',travel:
 const typeClass=t=>TYPE_SHORT[t]?` ty-${t}`:'';
 const TYPE_SAID={seminar:/세미나|seminar/i,paper:/리딩|논문|reading|paper/i,conference:/학회/,travel:/출장/,vacation:/휴가/};      // 이름이 이미 말하면 붙이지 않는다
 const typeTag=(t,title)=>TYPE_SHORT[t]&&!TYPE_SAID[t]?.test(title||'')?`<span class="btag">${TYPE_SHORT[t]}</span>`:'';
+/* 진행 방식 — 비워 두면 아무 표시도 없다. 장소 칸과 따로 두는 이유: 장소에 링크가 있어도 대면으로 모이는 날이 있고, 링크 없이 온라인일 때도 있다 */
+const MODES=[['','정하지 않음'],['offline','오프라인'],['online','온라인']];
+const MODE_LABEL={offline:'오프라인',online:'온라인'};
+const modeOf=o=>MODE_LABEL[o?.mode]?o.mode:'';
+const modeTag=o=>modeOf(o)?`<span class="btag md md-${o.mode}">${MODE_LABEL[o.mode]}</span>`:'';
 const TYPE_HUE=Object.fromEntries(EVENT_TYPES.map(([k,,h])=>[k,h]));
 const EXC_TYPES=['conference','travel','vacation','personal','other'];
 const EXC_LABEL={conference:'학회',travel:'출장',vacation:'휴가',personal:'개인',other:'기타'};
@@ -2173,13 +2180,13 @@ function saveMeetingDraft(){
   if(sameE&&recurKey(prev)){ open=isOpenRecur(prev); until=prev.recurrence.until||until; }
   if(rk&&!open&&!okDate(until)){badField('mtUntil','언제까지 반복할지 골라 주세요');return;}
   const form={title,type:d.type||'meeting',participants,leads:cleanLeads(d,participants),durationMin:Number(d.durationMin)||60,
-    projectId:d.projectId||'',location:String(d.location||'').trim(),description:String(d.description||'').trim()};
+    projectId:d.projectId||'',location:String(d.location||'').trim(),mode:modeOf(d),description:String(d.description||'').trim()};
   /* 고치는 창이면 내가 바꾼 칸만 — 창을 열어 둔 사이 다른 조정자가 넣은 사람이나 바꾼 길이를 옛값으로 덮지 않는다 */
   const obj={...(prev?mergeDraft(form,b,{...prev,leads:leadMap(prev)}):form),leadId:null,rangeStart:d.rangeStart,rangeEnd:d.rangeEnd,
     recurrence:recSame?prev.recurrence||null:rk?{freq:'weekly',interval:rk==='w2'?2:1,until:open?null:until,open,
       ...(prev?.recurrence?.filledUntil?{filledUntil:prev.recurrence.filledUntil}:{})}:null,
     ...(prev?{}:{status:'planning',ts:Date.now()})};           // 이미 있는 미팅의 확정 여부는 건드리지 않는다
-  if(prev&&same(recOf(prev),recOf(obj))&&['title','type','participants','leads','durationMin','projectId','location','description'].every(k=>same((k==='leads'?leadMap(prev):k==='durationMin'?Number(prev[k])||60:prev[k])||null,obj[k]||null))){
+  if(prev&&same(recOf(prev),recOf(obj))&&['title','type','participants','leads','durationMin','projectId','location','mode','description'].every(k=>same((k==='leads'?leadMap(prev):k==='durationMin'?Number(prev[k])||60:prev[k])||null,obj[k]||null))){
     state.mtDraft=null; state.keep=null; toast('바뀐 것이 없습니다'); render(); return;
   }
   const plan=prev?.status==='confirmed'?seriesPlan(id,obj):null;
@@ -2363,7 +2370,7 @@ function syncSeries(mtid,obj,plan,was){
   ids.forEach(evid=>{
     const ev=state.events[evid], s=Number(ev.start); if(s<now) return;
     if(cut.has(evid)){ T.del(evid); return; }
-    const v=was?mtChange(ev,was,obj):{title:obj.title,type:obj.type,participants:obj.participants,leads:obj.leads||{},leadId:null,projectId:obj.projectId,location:obj.location};
+    const v=was?mtChange(ev,was,obj):{title:obj.title,type:obj.type,participants:obj.participants,leads:obj.leads||{},leadId:null,projectId:obj.projectId,location:obj.location,mode:obj.mode||''};
     const h=ev.home&&Number(ev.home.start); if(len.has(evid)) v.end=s+plan.dur;
     if(h&&plan?.was&&(len.has(evid)||Number(ev.home.end)-h===plan.was)) v.home={start:h,end:h+plan.dur};      // 이 회차만 길이를 달리했어도 돌아갈 자리는 새 길이로
     if(home.has(evid)){ const h=home.get(evid), on=h==null||(h===s&&(v.end||Number(ev.end))-s===plan.dur); Object.assign(v,{seriesDate:fmtDate(new Date(h??s)),moved:on?null:true,home:on?null:{start:h,end:h+plan.dur}}); }
@@ -2413,7 +2420,7 @@ function deleteMeeting(mtid){
 function occEvent(mt,mtid,s,e,extra){
   return {title:mt.title,type:mt.type||'meeting',start:s,end:e,
     participants:mt.participants||{},leads:mt.leads||{},
-    projectId:mt.projectId||'',location:mt.location||'',
+    projectId:mt.projectId||'',location:mt.location||'',mode:modeOf(mt),
     meetingId:mtid,seriesId:mtid,seriesDate:fmtDate(new Date(s)),ts:Date.now(),...extra};
 }
 /* 한 미팅에 속한 회차 id — 시작 시각 순 */
@@ -2580,7 +2587,7 @@ function mergeDraft(next,base,cur){
 }
 /* 미팅 정보가 from에서 to로 바뀐 만큼만 회차에 — 그 회차에만 부른 사람, 그 회차만 바꾼 장소는 남는다 */
 function mtChange(ev,from,to){
-  const v={}; ['title','type','projectId','location','participants','leads'].forEach(k=>{ if(!same(to[k]||null,from[k]||null)) v[k]=k==='participants'?mergeSet(ev[k],from[k],to[k]):k==='leads'?mergeSet(leadMap(ev),from[k],to[k]):to[k]??null; }); return v;
+  const v={}; ['title','type','projectId','location','mode','participants','leads'].forEach(k=>{ if(!same(to[k]||null,from[k]||null)) v[k]=k==='participants'?mergeSet(ev[k],from[k],to[k]):k==='leads'?mergeSet(leadMap(ev),from[k],to[k]):to[k]??null; }); return v;
 }
 /* 길이까지 */
 const mtFollow=(ev,from,to)=>{ const s=Number(ev.start), [a,b]=[from,to].map(o=>Number(o.durationMin)||60); return {...mtChange(ev,from,to),...(a!==b&&Number(ev.end)-s===a*60000?{end:s+b*60000}:{})}; };
@@ -2778,7 +2785,7 @@ function saveEventEdit(){
   if(!d.id&&d.recur){ saveNewSeries({...d,title,participants,leads},s,e); return; }
   const id=d.id||genId('ev'), old=d.id&&state.events[id]?clone(state.events[id]):null, mtid=old&&(old.seriesId||old.meetingId), mt=mtid?state.meetings[mtid]:null;
   if(d.id&&!old){ toast('그 사이 지워진 일정입니다'); state.evEdit=null; render(); return; }
-  let v={title,type:d.type||'other',start:s,end:e,participants,leads,projectId:d.projectId||'',location:String(d.location||'').trim()}, first=null, last=null; const T=evBatch(), had=!!old&&twinOf(id);
+  let v={title,type:d.type||'other',start:s,end:e,participants,leads,projectId:d.projectId||'',location:String(d.location||'').trim(),mode:modeOf(d)}, first=null, last=null; const T=evBatch(), had=!!old&&twinOf(id);
   if(old){
     v=mergeDraft(v,d.base,{...old,leads:leadMap(old)});                       // 창을 열어 둔 사이 다른 사람이 고친 칸은 살린다
     if(mt&&(Number(old.start)!==v.start||Number(old.end)!==v.end)){ v.moved=!atHome(old,v.start,v.end)||null; v.home=v.moved?homeOf(old):null; }       // 이 주만 바꾼 것 — 다음 회차를 만들 때 기준이 되지 않게
@@ -2798,7 +2805,7 @@ function saveEventEdit(){
 function saveNewSeries(d,s,e){
   const id=genId('mt'), sem=state.semesters[semNow()];
   const mt={title:d.title,type:d.type==='other'?'meeting':d.type,participants:d.participants,leads:d.leads,leadId:null,durationMin:(e-s)/60000,
-    rangeStart:d.date,rangeEnd:sem?.endDate>d.date?sem.endDate:addDays(d.date,120),projectId:d.projectId||'',location:String(d.location||'').trim(),description:'',
+    rangeStart:d.date,rangeEnd:sem?.endDate>d.date?sem.endDate:addDays(d.date,120),projectId:d.projectId||'',location:String(d.location||'').trim(),mode:modeOf(d),description:'',
     recurrence:{freq:'weekly',interval:d.recur==='w2'?2:1,until:null,open:true},status:'planning',ts:Date.now()};
   state.meetings[id]=mt; FB.update(R('meetings/'+id),mt).catch(wErr); confirmMeeting(id,s,e,true);
   if(state.batch&&!state.batch.single) batchView();
@@ -2924,6 +2931,14 @@ function placeOf(loc){
   return {text:t.replace(url,'').trim(),url,label};
 }
 const placeText=loc=>{const p=placeOf(loc); return p?[p.text,p.url?p.label:''].filter(Boolean).join(' · ')||p.label:'';};
+/* 랩 기본 화상회의 링크(settings.zoomUrl) — 온라인인데 장소에 링크가 없으면 이것으로 참여한다.
+   회차에 복사해 두지 않고 보여 줄 때 붙인다: 링크를 바꾸면 모든 회차에 바로 들어가고, 온라인 미팅끼리 같은 링크라고 '장소가 겹친다'고 막히지 않는다 */
+const cfgZoom=()=>{ const u=String(state.settings?.zoomUrl||'').trim(); return /^https?:\/\/\S+$/.test(u)?u:''; };
+function locOf(o){
+  const t=String(o?.location||'').trim(), z=cfgZoom();
+  return modeOf(o)==='online'&&z&&!/https?:\/\//.test(t)?(t?`${t} ${z}`:z):t;
+}
+const placeFor=o=>placeOf(locOf(o)), placeTextFor=o=>placeText(locOf(o));
 
 let deferRender=false, avPaint=null, pzDrag=false, rgDrag=false, wkDrag=false;
 let _down=false;      // 마우스를 누르고 있는 동안 — 이때 다시 그리면 누르던 단추가 바뀌어 클릭이 사라진다 (글자를 고치고 바로 단추를 누를 때)
@@ -3287,7 +3302,7 @@ const viewPickMe=()=>`<section class="pick-me"><b>누구신가요?</b><p>고르�
 /* 다음 미팅은 그 미팅의 색을 입는다. 그 아래에 내 다음 발표 */
 function viewNext(me){
   const id=upcoming(me,1)[0], ev=id?state.events[id]:null, talk=me?myNextTalk():null; let h='';
-  if(ev){ const s=Number(ev.start), e=Number(ev.end), live=s<=Date.now(), pl=placeOf(ev.location);
+  if(ev){ const s=Number(ev.start), e=Number(ev.end), live=s<=Date.now(), pl=placeFor(ev);
     h=`<section class="nx" style="${evVars(ev)}"><button type="button" data-act="calshow" data-evid="${id}" title="시간표에서 보기"><small><span>${live?'지금':me?'다음 미팅':'다음 일정'}</span><span data-until="${s},${e}">${untilText(s,e)}</span></small><b>${esc(ev.title)}</b><span>${dayWord(fmtDate(new Date(s)))} ${hm(s)}~${hm(e)}</span></button>${
       pl?.url&&s-Date.now()<DAY?`<a href="${esc(pl.url)}" target="_blank" rel="noopener">${pl.label} 참여</a>`:''}</section>`; }
   if(talk?.w.s){ const ds=fmtDate(new Date(talk.w.s)), n=Math.round((dayMs(ds)-dayMs(fmtDate(new Date())))/DAY);
@@ -3443,11 +3458,11 @@ function weekBlockHtml(o,b,style){
   /* 리딩 그룹처럼 발표 로테이션이 있으면 참석자 20명 대신 그 주 발표자를 보여준다 */
   const pres=off?'':presentersLabel(o), names=pres?'발표 '+pres:namesWithLead(o);
   const aw=off?[]:awayOf(participantsOf(o),s,e), thin=off&&b.w<.2;      // 다른 미팅과 겹친 취소 회차
-  const place=placeText(o.location);
-  const tip=`[${TYPE_LABEL[o.type]||'미팅'}] ${esc(o.title)} ${time}${place?' · '+esc(place):''} · ${esc(names)}${off?' · 취소됨':''}${aw.length?` · ✈ ${esc(namesOf(aw))} 휴가·부재`:''}`;
+  const place=placeTextFor(o);
+  const tip=`[${TYPE_LABEL[o.type]||'미팅'}] ${esc(o.title)} ${time}${modeOf(o)?' · '+MODE_LABEL[o.mode]:''}${place?' · '+esc(place):''} · ${esc(names)}${off?' · 취소됨':''}${aw.length?` · ✈ ${esc(namesOf(aw))} 휴가·부재`:''}`;
   const mine=!off&&isMine(o)?' mine':'';
   return `<button type="button" class="wk-blk ${blockCls(b.h)}${typeClass(o.type)}${off?' off':''}${thin?' sl':''}${state.calPick===o.id?' on':''}${state.flash===o.id?' flash':''}${mine}" style="${evVars(o)};${style||''}"
-    data-act="calevpick" data-evid="${o.id}"${isManager()&&!off?` data-wkdrag="${o.id}"`:''} title="${tip}"${thin?` aria-label="${esc(o.title)} 취소됨"></button>`:`><span class="bx"><span class="bn"><span>${esc(o.title)}</span>${typeTag(o.type,o.title)}${aw.length?`<em class="aw">${ic('plane',11)}${aw.length}</em>`:''}</span><span class="bt">${off?'취소 '+time:time}</span>${off?'':`<span class="bp${pres?' pres':''}">${pres?esc(names):peopleHtml(blockPeople(o))}</span>`}</span>${isManager()&&!off&&e>Date.now()?'<i class="rz"></i>':''}</button>`}`;
+    data-act="calevpick" data-evid="${o.id}"${isManager()&&!off?` data-wkdrag="${o.id}"`:''} title="${tip}"${thin?` aria-label="${esc(o.title)} 취소됨"></button>`:`><span class="bx"><span class="bn"><span>${esc(o.title)}</span>${typeTag(o.type,o.title)}${off?'':modeTag(o)}${aw.length?`<em class="aw">${ic('plane',11)}${aw.length}</em>`:''}</span><span class="bt">${off?'취소 '+time:time}</span>${off?'':`<span class="bp${pres?' pres':''}">${pres?esc(names):peopleHtml(blockPeople(o))}</span>`}</span>${isManager()&&!off&&e>Date.now()?'<i class="rz"></i>':''}</button>`}`;
 }
 function weekCols({days,byDate,geo,vt}){
   let count=0; const mgr=isManager(), nowMs=Date.now(), td=fmtDate(new Date());
@@ -3512,13 +3527,14 @@ function viewCalEditBar(){
 function viewEvPop(){
   const evid=state.calPick, ev=evid?state.events[evid]:null; if(!ev) return '';
   const s=Number(ev.start), e=Number(ev.end), mtid=ev.seriesId||ev.meetingId, mt=mtid?state.meetings[mtid]:null;
-  const mgr=isManager(), off=!isLive(ev), rk=mt?recurKey(mt):'', p=placeOf(ev.location), pres=off?'':presentersLabel(ev);
+  const mgr=isManager(), off=!isLive(ev), rk=mt?recurKey(mt):'', p=placeFor(ev), pres=off?'':presentersLabel(ev);
   const aw=off?[]:awayOf(participantsOf(ev),s,e);
   const b=(act,label,attrs,cls)=>`<button type="button" class="${cls||''}" data-act="${act}" data-evid="${evid}" ${attrs||''}>${label}</button>`;
   return `<div class="ev-pop${off?' off':''}" style="${evVars(ev)}" role="dialog" aria-label="${esc(ev.title)}" data-html2canvas-ignore>
     <div class="ep-h"><i></i><b>${esc(ev.title)}</b><button type="button" class="ib" data-act="calpickclear" title="닫기 (Esc)" aria-label="닫기">${ic('x')}</button></div>
     <div class="ep-b">
       <div class="ep-w"><b>${whenLabel(s,e)}</b><small>${(e-s)/60000}분${rk&&!ev.extra?` · ${RECUR_LABEL[rk]}`:''}${ev.extra?' · 이 주에 더한 회차':''}${off?' · <em>취소됨</em>':''}</small></div>
+      ${modeOf(ev)?`<div class="ep-r"><small>진행</small>${MODE_LABEL[ev.mode]}</div>`:''}
       ${p&&(p.text||!p.url)?`<div class="ep-r"><small>장소</small>${esc(p.text||p.label)}</div>`:''}
       ${pres?`<div class="ep-r"><small>발표</small><b>${esc(pres)}</b><button type="button" class="linkish" data-act="nav" data-tab="reading">발표 순서</button></div>`:''}
       <div class="ep-r"><small>참여 ${participantsOf(ev).length}명${aw.length?`, ${aw.length}명 빠짐`:''}</small><div class="pts">${personTags(ev,s,e)||'없음'}</div></div>
@@ -3560,10 +3576,10 @@ function viewCalMonth(now){
     const html=items.map(([o,w])=>{ const W=w?`<i>${w}</i>`:'';
       if(o.kind==='x'){ const ed=canEditAv(o.mid), t=o.allDay?'':hm(Number(o.start));
         return `<button type="button" class="mo-ev x"${ed?` data-act="xopen" data-xid="${o.id}"`:' disabled'} title="${esc(memberName(o.mid))} · ${esc(o.title)} (${EXC_LABEL[o.type]||'예외'})">${W}${ic('plane',12)}${t?`<time>${t}</time>`:''}<span>${esc(memberName(o.mid))} ${esc(o.title)}</span></button>`; }
-      const off=o.status==='cancelled', s=Number(o.start), e=Number(o.end), pres=off?'':presentersLabel(o), place=placeText(o.location);
+      const off=o.status==='cancelled', s=Number(o.start), e=Number(o.end), pres=off?'':presentersLabel(o), place=placeTextFor(o);
       const mine=!off&&isMine(o)?' mine':'';
       return `<button type="button" class="mo-ev${typeClass(o.type)}${off?' off':''}${state.calPick===o.id?' on':''}${state.flash===o.id?' flash':''}${mine}" style="${evVars(o)}" data-act="calevpick" data-evid="${o.id}"
-        title="${off?'[취소] ':''}[${TYPE_LABEL[o.type]||'미팅'}] ${esc(o.title)} · ${hm(s)}~${hm(e)}${place?` · ${esc(place)}`:''} · ${esc(pres?'발표 '+pres:namesOf(participantsOf(o)))}">${W}<time>${hm(s)}</time><span>${esc(o.title)}</span>${typeTag(o.type,o.title)}</button>`;
+        title="${off?'[취소] ':''}[${TYPE_LABEL[o.type]||'미팅'}] ${esc(o.title)} · ${hm(s)}~${hm(e)}${modeOf(o)?` · ${MODE_LABEL[o.mode]}`:''}${place?` · ${esc(place)}`:''} · ${esc(pres?'발표 '+pres:namesOf(participantsOf(o)))}">${W}<time>${hm(s)}</time><span>${esc(o.title)}</span>${typeTag(o.type,o.title)}</button>`;
     });
     /* 많은 날은 두 줄로 나란히 — 한 달이 한 화면에 들어오게 */
     const rows=two&&html.length>3?Math.ceil(html.length/2):html.length; most=Math.max(most,rows);
@@ -3665,12 +3681,12 @@ function viewPuzzleGrid(){
     const id=it.blk, mt=pzOf(id)||{}, bx=box(it,base), off=!!b.placed[id].off, tag=b.placed[id].pend?chg[id]:'', aw=awayOf(participantsOf(mt),it.s,it.e);
     const tip=`${esc(mt.title||'')} ${hm(it.s)}~${hm(it.e)} · ${esc(namesWithLead(mt))}${off?' · 이 주 회차는 취소됨 (매주 자리는 유지)':''}${aw.length?` · ✈ ${esc(namesOf(aw))} 휴가·부재`:''} · 끌어서 옮기기`;
     return `<button type="button" class="wk-blk pz ${blockCls(bx.h)}${pick===id?' cur':''}${off?' off':''}${tag?' chg':''}" style="${hueVars(pzHue(id))};${boxStyle(bx,it)}${vt(id)}"
-      data-act="batchpick" data-mtid="${id}" data-pz="${id}" title="${tip}" aria-label="${tip}">${text(mt,it.s,it.e,{off,aw,tag:tag?`<em class="new">${tag}</em>`:''})}${off||it.e<now?'':'<i class="rz"></i>'}</button>`;
+      data-act="batchpick" data-mtid="${id}" data-pz="${id}" title="${tip}" aria-label="${tip}">${text(mt,it.s,it.e,{off,aw,tag:(tag?`<em class="new">${tag}</em>`:'')+modeTag(mt)})}${off||it.e<now?'':'<i class="rz"></i>'}</button>`;
   };
   const evb=(it,base)=>{
     const ev=state.events[it.ev], bx=box(it,base), sw=swapOK&&it.s>=now&&!swapPlan(b.single.evid,it.ev).why;
     const tip=`${esc(ev.title||'')} ${hm(it.s)}~${hm(it.e)} · ${esc(namesOf(participantsOf(ev)))}${sw?' · 여기에 놓으면 자리를 바꿉니다':''}`;
-    const cls=`wk-blk ev-bg ${blockCls(bx.h)}`, st=`${evVars(ev)};${boxStyle(bx,it)}${vt(ev.seriesId||ev.meetingId||it.ev)}`, inner=text(ev,it.s,it.e,{tag:typeTag(ev.type,ev.title)});
+    const cls=`wk-blk ev-bg ${blockCls(bx.h)}`, st=`${evVars(ev)};${boxStyle(bx,it)}${vt(ev.seriesId||ev.meetingId||it.ev)}`, inner=text(ev,it.s,it.e,{tag:typeTag(ev.type,ev.title)+modeTag(ev)});
     return sw?`<button type="button" class="${cls} swappable" style="${st}" data-act="pzswap" data-swap="${it.ev}" title="${tip}" aria-label="${tip}">${inner}</button>`
       :`<div class="${cls}" style="${st}" title="${tip}">${inner}</div>`;
   };
@@ -3710,7 +3726,7 @@ function pzFits(id){
 /* 집은 블록 — 길이를 바꾸고, 바로 놓고, 내리고, 고친다 */
 function viewPickCard(pick){
   const b=state.batch, mt=state.meetings[pick]; if(!mt) return '';
-  const pl=b.placed[pick], dur=pzDurOf(pick), rk=recurKey(mt), mids=participantsOf(mt), p=placeText(mt.location), fits=pzFits(pick), q=b.pend?.[pick], occ=occurrencesOf(pick);
+  const pl=b.placed[pick], dur=pzDurOf(pick), rk=recurKey(mt), mids=participantsOf(mt), p=placeTextFor(mt), fits=pzFits(pick), q=b.pend?.[pick], occ=occurrencesOf(pick);
   /* 이 주에 없으면 어디 있는지 — 뒤 주부터 놓았거나, 다른 주에 한 번 잡힌 미팅 */
   const el=pl?null:q?.s?q:mt.status==='confirmed'&&!rk&&!q?.drop&&occ.length?{s:Number(state.events[occ[occ.length-1]].start),e:Number(state.events[occ[occ.length-1]].end)}:null, ev=pl&&!q?state.events[occ.find(id=>Number(state.events[id].start)===pl.s)]:null, rest=rk&&!pl&&!q&&mt.status==='confirmed', over=dayMs(b.week)+4*DAY+cfgDayEnd()*3600000<=Date.now(), u=pastEnd(mt,dayMs(b.week));
   return `<section class="pz-item pz-cur" data-pz="${pick}" style="${hueVars(meetingHue(pick))}">
@@ -3808,7 +3824,7 @@ const occTxt=ev=>`${dayWord(fmtDate(new Date(Number(ev.start))))} ${hm(Number(ev
 function viewMeetingRow(mtid,on){
   const mt=state.meetings[mtid], left=occurrencesOf(mtid).filter(id=>isLive(state.events[id])&&Number(state.events[id].end)>=Date.now()).length, nx=nextOcc(mtid), rk=recurKey(mt);
   return `<div class="mt-row${on?' on':''}" data-act="mtsel" data-mtid="${mtid}" role="button" tabindex="0" aria-pressed="${on}" data-q="${esc((mt.title+' '+namesOf(participantsOf(mt))+' '+(mt.projectId?projectName(mt.projectId):'')).toLowerCase())}" style="${hueVars(meetingHue(mtid))}">
-    <span class="mt-n"><i></i><b>${esc(mt.title)}</b>${typeTag(mt.type,mt.title)}</span>
+    <span class="mt-n"><i></i><b>${esc(mt.title)}</b>${typeTag(mt.type,mt.title)}${modeTag(mt)}</span>
     <span class="mt-w">${nx?occTxt(nx):mt.status==='confirmed'?'<span class="mut">없음</span>':`<button type="button" class="linkish" data-act="mtboard" data-mtid="${mtid}">보드에 놓기</button> <span class="mut">${Number(mt.durationMin)||60}분</span>`}</span>
     <span class="mt-p" title="${esc(namesWithLead(mt))}">${peopleHtml(blockPeople(mt))}</span>
     <span class="mt-x">${rk?RECUR_LABEL[rk]+(untilOf(mt)?` ~${mdLabel(untilOf(mt))}`:''):'한 번'}</span>
@@ -3816,11 +3832,11 @@ function viewMeetingRow(mtid,on){
 }
 /* 고른 미팅 — 정보와 회차 */
 function viewMeetingCard(mtid){
-  const mt=state.meetings[mtid], on=mt.status==='confirmed', rk=recurKey(mt), place=placeText(mt.location), ld=leadIdsOf(mt), rest=participantsOf(mt).filter(m=>!ld.includes(m)), nx=nextOcc(mtid);
+  const mt=state.meetings[mtid], on=mt.status==='confirmed', rk=recurKey(mt), place=placeTextFor(mt), ld=leadIdsOf(mt), rest=participantsOf(mt).filter(m=>!ld.includes(m)), nx=nextOcc(mtid);
   const row=(k,v)=>v?`<div><dt>${k}</dt><dd>${v}</dd></div>`:'';
   return `<section class="mt-card" style="${hueVars(meetingHue(mtid))}">
     <div class="mt-card-h"><i></i><b>${esc(mt.title)}</b>${typeTag(mt.type,mt.title)}<button type="button" class="ib sm" data-act="mtsel" data-mtid="" title="닫기 (Esc)" aria-label="닫기">${ic('x',15)}</button></div>
-    <dl>${row('다음',nx?`<b>${occTxt(nx)}</b>`:on?'남은 회차 없음':`${Number(mt.durationMin)||60}분 · 아직 시간 없음`)}${row('반복',rk?`${RECUR_LABEL[rk]}${isOpenRecur(mt)?'':` <span class="mut">${recurEndLabel(mt)}</span>`}`:'한 번')}${row('담당',esc(namesOf(ld)))}${row('참여',esc(namesOf(rest)))}${row('장소',esc(place))}${row('묶음',mt.projectId?esc(projectName(mt.projectId)):'')}${row('메모',esc(mt.description||''))}</dl>
+    <dl>${row('다음',nx?`<b>${occTxt(nx)}</b>`:on?'남은 회차 없음':`${Number(mt.durationMin)||60}분 · 아직 시간 없음`)}${row('반복',rk?`${RECUR_LABEL[rk]}${isOpenRecur(mt)?'':` <span class="mut">${recurEndLabel(mt)}</span>`}`:'한 번')}${row('담당',esc(namesOf(ld)))}${row('참여',esc(namesOf(rest)))}${row('진행',MODE_LABEL[modeOf(mt)]||'')}${row('장소',esc(place))}${row('묶음',mt.projectId?esc(projectName(mt.projectId)):'')}${row('메모',esc(mt.description||''))}</dl>
     <div class="mt-card-a"><button type="button" class="btn ghost" data-act="mtedit" data-mtid="${mtid}">수정</button><button type="button" class="btn ghost" data-act="mtboard" data-mtid="${mtid}">${on?'보드에서 보기':'보드에 놓기'}</button>
       ${menu('mt:'+mtid,ic('ellipsis'),`${on?menuItem('undo-2','시간표에서 내리기',`data-act="mtunconfirm" data-mtid="${mtid}"`,'앞으로의 회차만 지웁니다. 지난 기록은 남습니다'):''}${menuItem('trash-2','미팅 삭제',`data-act="mtdelete" data-mtid="${mtid}" data-danger="1"`)}`,{right:true,btn:'btn ghost icon',title:'더 보기'})}</div>
   </section>${on?viewOccurrences(mtid):''}`;
@@ -3873,7 +3889,8 @@ function viewMeetingForm(){
       ${d.recur&&!open?field('종료일',`<input id="mtUntil" type="date" max="9999-12-31" value="${esc(d.recurUntil||'')}" data-act="mtfield" data-field="recurUntil">`):''}
       ${field('종류',`<select id="mtType" data-act="mtfield" data-field="type">${opts(EVENT_TYPES,d.type)}</select>`)}
       ${sortedIds(state.projects).length?field('프로젝트',`<select id="mtProj" data-act="mtfield" data-field="projectId">${opts(projectOpts(),d.projectId)}</select>`):''}
-      ${field('장소나 Zoom 링크',`<input id="mtLoc" type="text" value="${esc(d.location||'')}" placeholder="예: 세미나실, https://zoom.us/…" data-act="mtfield" data-field="location" autocomplete="off">`,'full','같은 장소에는 겹쳐 잡히지 않습니다. 링크를 넣으면 시간표에 참여 버튼이 생깁니다.')}
+      ${field('진행',`<select id="mtMode" data-act="mtfield" data-field="mode">${opts(MODES,modeOf(d))}</select>`)}
+      ${field('장소나 Zoom 링크',`<input id="mtLoc" type="text" value="${esc(d.location||'')}" placeholder="예: 세미나실, https://zoom.us/…" data-act="mtfield" data-field="location" autocomplete="off">`,'full',`같은 장소에는 겹쳐 잡히지 않습니다. 링크를 넣으면 시간표에 참여 버튼이 생깁니다.${cfgZoom()?' 온라인인데 비워 두면 기본 Zoom 링크로 참여합니다.':''}`)}
       ${field('메모',`<input id="mtDesc" type="text" value="${esc(d.description||'')}" data-act="mtfield" data-field="description" autocomplete="off">`,'full')}
     </div>
     <div class="form">${peopleField(d.participants,'mtmember','mtall',{star:'mtlead',leads:d.leads})}
@@ -4103,6 +4120,7 @@ function viewMembers(){
     <aside class="side set-side scroll" data-sk="set2">
       <section><h3>학기${state.semDraft?'':`<button type="button" class="linkish" data-act="semadd">추가</button>`}</h3>${viewSemForm()}${sems||(state.semDraft?'':'<p class="mut">학기를 추가하면 안 되는 시간을 받고 발표 순서를 짤 수 있습니다.</p>')}</section>
       <section><h3>시간표 칸</h3><div class="form three">${field('칸',`<select data-act="setfield" data-field="slotMinutes">${opts([10,20,30,60].map(v=>[v,v+'분']),cfgSlot())}</select>`)}${field('하루 시작',`<select data-act="setfield" data-field="dayStart">${hours(cfgDayStart(),7,12)}</select>`)}${field('하루 끝',`<select data-act="setfield" data-field="dayEnd">${hours(cfgDayEnd(),17,23)}</select>`)}</div></section>
+      <section><h3>온라인 미팅</h3><div class="form">${field('기본 Zoom 링크',`<input id="setZoom" type="text" value="${esc(state.settings?.zoomUrl||'')}" placeholder="https://zoom.us/j/…" data-act="setzoom" autocomplete="off" spellcheck="false">`,'full','진행을 온라인으로 고른 미팅에 장소 링크가 없으면 이 링크로 참여합니다.')}</div></section>
       ${viewProjects()}</aside></div>`;
 }
 function viewProjects(){
@@ -4157,6 +4175,7 @@ function viewEventModal(){
       ${d.id?'':field('반복',`<select id="evRecur" data-act="evrecur">${opts([['','한 번만'],['w1','매주'],['w2','격주']],d.recur||'')}</select>`)}
       ${field('종류',`<select id="evType" data-act="evfield" data-field="type">${opts(EVENT_TYPES,d.type)}</select>`,d.id?'full':'')}
       ${sortedIds(state.projects).length?field('프로젝트',`<select id="evProj" data-act="evfield" data-field="projectId">${opts(projectOpts(),d.projectId)}</select>`,'full'):''}
+      ${field('진행',`<select id="evMode" data-act="evfield" data-field="mode">${opts(MODES,modeOf(d))}</select>`,'full')}
       ${field('장소나 Zoom 링크',`<input id="evLoc" type="text" value="${esc(d.location||'')}" placeholder="선택" data-act="evfield" data-field="location" autocomplete="off">`,'full')}
     </div><div class="form">${peopleField(d.participants,'evmember','evall',{star:'evlead',leads:d.leads})}</div></div>`;
   return modal({close:'evclose',cls:'wide',title:d.id?(mt?'이 회차만 수정':'일정 수정'):'일정 추가',body,
@@ -4335,7 +4354,7 @@ function calText(){
     l.forEach(o=>{
       if(o.kind==='x'){ out.push(`- ${o.allDay?'종일':`${hm(Number(o.start))}~${hm(Number(o.end))}`} ${memberName(o.mid)} ${o.title}`); return; }
       const off=o.status==='cancelled', pres=off?'':presentersLabel(o);
-      out.push(`- ${hm(Number(o.start))}~${hm(Number(o.end))} ${o.title}${off?' (취소)':''}${pres?`, 발표 ${pres}`:''}`); }); });
+      out.push(`- ${hm(Number(o.start))}~${hm(Number(o.end))} ${o.title}${off?' (취소)':''}${!off&&modeOf(o)?` (${MODE_LABEL[o.mode]})`:''}${pres?`, 발표 ${pres}`:''}`); }); });
   return out.join('\n');
 }
 function exportRgPNG(){
@@ -4376,8 +4395,8 @@ function calICS(all){
       lines.push(`DTEND:${stamp(Number(o.end))}`);
       lines.push(`SUMMARY:${escapeICS(o.title)}`);
       const pres=rgPresentersOf(o);
-      lines.push(`DESCRIPTION:${escapeICS((pres.length?'발표: '+namesOf(pres)+'\n':'')+'참여자: '+namesOf(participantsOf(o))+(o.location?'\n장소: '+o.location:''))}`);
-      if(o.location) lines.push(`LOCATION:${escapeICS(o.location)}`);
+      lines.push(`DESCRIPTION:${escapeICS((pres.length?'발표: '+namesOf(pres)+'\n':'')+'참여자: '+namesOf(participantsOf(o))+(modeOf(o)?'\n진행: '+MODE_LABEL[o.mode]:'')+(locOf(o)?'\n장소: '+locOf(o):''))}`);
+      if(locOf(o)) lines.push(`LOCATION:${escapeICS(locOf(o))}`);
     }
     lines.push('END:VEVENT');
   });
@@ -4436,7 +4455,7 @@ function bindEvents(){
     'pzdrop','pzdur','pzlift','pzswap','pzunpick','pzrevert','pzfrom','batchopen','batchapply','batchauto','batchclear','batchreset',
     'batchpick','pzfit','batchweek','evlead','evrecur','mtnew','mtedit','mtsave','mtdelete','mtall','mtmember','mtlead','mtopenall',
     'mtunconfirm','mtboard','avboard','mtview','memadd','memfield','memdelete','memactive','memalways',
-    'semadd','semsave','semcancel','semfield','semdelete','setfield','mtmanager',
+    'semadd','semsave','semcancel','semfield','semdelete','setfield','setzoom','mtmanager',
     'projadd','projdelete','projmember','projname','avpick',
     'rgchip','rgseat','rgtake','rgfill','rgreset','rgclear','rgskip','rgunskip','rgroster','rgshuffle','rgnote','rgper','rgunpick','rgsplit','rgsplitn','rgrank','rgjoin']);
   function actAllowed(act,t){
@@ -4459,7 +4478,7 @@ function bindEvents(){
   function newEvent(ds,from,to){
     const s=cfgDayStart()*60, e=cfgDayEnd()*60; from=Math.max(s,Math.min(from,e-10));
     const who=state.members[state.calMember]?state.calMember:state.members[state.me]?state.me:'';
-    state.evEdit={title:'',type:'other',projectId:'',location:'',participants:who?{[who]:true}:{},leads:{},recur:'',date:ds,fromMin:from,toMin:Math.min(to||from+60,e)};
+    state.evEdit={title:'',type:'other',projectId:'',location:'',mode:'',participants:who?{[who]:true}:{},leads:{},recur:'',date:ds,fromMin:from,toMin:Math.min(to||from+60,e)};
     state.calPick=null; render(); focusFirst('evTitle');
   }
   const focusFirst=id=>{ const el=$(id); if(el?.focus) el.focus({preventScroll:true}); };
@@ -4468,7 +4487,7 @@ function bindEvents(){
     membersSorted(false).forEach(mid=>{ if(state.members[mid]?.always) parts[mid]=true; });
     if(state.me&&state.members[state.me]) parts[state.me]=true;
     state.mtDraft={title:'',type:'meeting',durationMin:Math.max(cfgSlot()*2,40),participants:parts,
-      rangeStart:today,rangeEnd:addDays(today,6),projectId:'',location:'',description:'',
+      rangeStart:today,rangeEnd:addDays(today,6),projectId:'',location:'',mode:'',description:'',
       recur:'w1',recurOpen:true,recurUntil:defaultRecurUntil()};
   }
   /* '나'로 고르기 — 시간표와 내 시간이 나를 기준으로 열린다 */
@@ -4563,7 +4582,7 @@ function bindEvents(){
     }
     if(act==='gridmore'){ const sc=t.parentElement; sc.scrollTo({top:sc.scrollHeight,behavior:calmMotion()?'auto':'smooth'}); return; }
     if(act==='caltext'){ copyText(calText()).then(ok=>toast(ok?'이 주 일정을 복사했습니다. 메신저에 붙여 넣으세요':'복사하지 못했습니다')); render(); return; }
-    if(act==='copyurl'){ const u=placeOf(state.events[D.evid]?.location)?.url; if(u) copyText(u).then(ok=>toast(ok?'주소를 복사했습니다':'복사하지 못했습니다')); return; }
+    if(act==='copyurl'){ const u=placeFor(state.events[D.evid])?.url; if(u) copyText(u).then(ok=>toast(ok?'주소를 복사했습니다':'복사하지 못했습니다')); return; }
     if(act==='xlist'){ state.xList=D.ids.split(','); render(); return; }
     if(act==='xlistclose'){ state.xList=null; render(); return; }
     /* 시간표 */
@@ -4609,10 +4628,10 @@ function bindEvents(){
       const ev=state.events[D.evid]; if(!ev)return;
       const d=new Date(Number(ev.start));
       state.evEdit={id:D.evid,title:ev.title,type:ev.type,projectId:ev.projectId||'',
-        location:ev.location||'',participants:{...(ev.participants||{})},leads:leadMap(ev),ts:ev.ts,
+        location:ev.location||'',mode:modeOf(ev),participants:{...(ev.participants||{})},leads:leadMap(ev),ts:ev.ts,
         date:fmtDate(d),fromMin:d.getHours()*60+d.getMinutes(),
         toMin:Math.round((Number(ev.end)-new Date(fmtDate(d)+'T00:00:00').getTime())/60000),
-        base:{title:ev.title,type:ev.type,start:Number(ev.start),end:Number(ev.end),participants:clone(ev.participants||{}),leads:leadMap(ev),projectId:ev.projectId||'',location:ev.location||''}};
+        base:{title:ev.title,type:ev.type,start:Number(ev.start),end:Number(ev.end),participants:clone(ev.participants||{}),leads:leadMap(ev),projectId:ev.projectId||'',location:ev.location||'',mode:modeOf(ev)}};
       render();return;
     }
     if(act==='evclose'){closeDraft('evEdit');return;}
@@ -4863,6 +4882,7 @@ function bindEvents(){
     if($('evFrom'))d.fromMin=Number($('evFrom').value);
     if($('evTo'))d.toMin=Number($('evTo').value);
     if($('evLoc'))d.location=$('evLoc').value;
+    if($('evMode'))d.mode=$('evMode').value;
     if($('evRecur'))d.recur=$('evRecur').value;
   }
   function syncMtDraft(){
@@ -4872,6 +4892,7 @@ function bindEvents(){
     if($('mtDur'))d.durationMin=Number($('mtDur').value);
     if($('mtProj'))d.projectId=$('mtProj').value;
     if($('mtLoc'))d.location=$('mtLoc').value;
+    if($('mtMode'))d.mode=$('mtMode').value;
     if($('mtRecur'))d.recur=$('mtRecur').value;
     if($('mtUntil'))d.recurUntil=$('mtUntil').value;
     if($('mtEnd'))d.recurOpen=$('mtEnd').value==='open';
@@ -4938,6 +4959,13 @@ function bindEvents(){
       if(f==='slotMinutes'){ if(!changeSlot(n)) t.value=String(cfgSlot()); }
       else{ const was=state.settings[f], put=x=>{ state.settings={...state.settings,[f]:x}; FB.update(R('settings'),{[f]:x}).catch(wErr); render(); };
         put(n); toast(`시간표를 ${cfgDayStart()}시부터 ${cfgDayEnd()}시까지로 바꿨습니다`,{undo:()=>put(was??null)}); }
+    }
+    else if(act==='setzoom'){
+      const u=v.trim(), was=String(state.settings?.zoomUrl||'');
+      if(u===was) return;
+      if(u&&!/^https?:\/\/\S+$/.test(u)){ t.value=was; toast('https://로 시작하는 주소를 넣어 주세요'); return; }
+      const put=x=>{ state.settings={...state.settings,zoomUrl:x||null}; FB.update(R('settings'),{zoomUrl:x||null}).catch(wErr); render(); };
+      put(u); toast(u?'기본 Zoom 링크를 저장했습니다':'기본 Zoom 링크를 지웠습니다',{undo:()=>put(was)});
     }
     else if(act==='projname'){ const pr=state.projects[t.dataset.pid]; if(!pr||!v.trim()||v.trim()===pr.name){ if(pr) t.value=pr.name||''; return; }
       toast('프로젝트 이름을 저장했습니다',{undo:putPart('projects',t.dataset.pid,{name:v.trim()})}); }

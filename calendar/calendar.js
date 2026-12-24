@@ -19,6 +19,8 @@ export const EVENT_TYPE_LABEL = {
   vacation: "휴가",
   other: "기타",
 };
+/* index.html의 MODE_LABEL — 미팅 진행 방식 */
+export const MODE_LABEL = { offline: "오프라인", online: "온라인" };
 export const EXCEPTION_TYPE_LABEL = {
   conference: "학회",
   travel: "출장",
@@ -81,7 +83,7 @@ function participantNames(members, participants) {
     .sort(byText);
 }
 
-function eventItem({ evid, event, members, projects, mid }) {
+function eventItem({ evid, event, members, projects, mid, settings }) {
   const start = finiteMs(event?.start);
   const end = finiteMs(event?.end);
   if (start === null || end === null || !(end > start)) return null;
@@ -89,7 +91,10 @@ function eventItem({ evid, event, members, projects, mid }) {
   const title = trimmed(event.title) || "(제목 없음)";
   const typeLabel = EVENT_TYPE_LABEL[event.type] || EVENT_TYPE_LABEL.other;
   const project = projectLabel(projects, event.projectId);
-  const location = trimmed(event.location);
+  /* index.html의 locOf와 같은 규칙 — 온라인인데 장소에 링크가 없으면 랩 기본 링크(settings.zoomUrl) */
+  const zoom = /^https?:\/\/\S+$/.test(trimmed(settings?.zoomUrl)) ? trimmed(settings.zoomUrl) : "";
+  const place = trimmed(event.location);
+  const location = event.mode === "online" && zoom && !/https?:\/\//.test(place) ? [place, zoom].filter(Boolean).join(" ") : place;
   const people = participantNames(members, event.participants);
   const leadMap = event.leads && typeof event.leads === "object"
     ? event.leads : (trimmed(event.leadId) ? { [trimmed(event.leadId)]: true } : {});
@@ -98,6 +103,7 @@ function eventItem({ evid, event, members, projects, mid }) {
   const description = [
     `종류: ${typeLabel}`,
     project ? `프로젝트: ${project}` : "",
+    MODE_LABEL[event.mode] ? `진행: ${MODE_LABEL[event.mode]}` : "",
     location ? `장소: ${location}` : "",
     leads.length ? `담당: ${leads.join(", ")}` : "",
     people.length ? `참여: ${people.join(", ")}` : "",
@@ -150,7 +156,7 @@ function exceptionItem({ xid, exception, mid }) {
 /**
  * 한 멤버의 캘린더에 들어갈 항목 — 본인이 참여자로 포함된 확정 일정 + 본인의 예외 일정.
  */
-export function buildMemberItems({ members, events, exceptions, projects, mid }) {
+export function buildMemberItems({ members, events, exceptions, projects, mid, settings = {} }) {
   const feedKey = feedKeyOf(mid);
   if (!feedKey) return { displayName: "", items: [], memberFound: false };
 
@@ -163,7 +169,7 @@ export function buildMemberItems({ members, events, exceptions, projects, mid })
     /* 취소된 회차는 내보내지 않는다. STATUS:CANCELLED를 애플은 숨기지만 구글은
        구독 피드에서 그냥 일반 일정으로 보여준다 — 피드에서 빼야 양쪽에서 사라진다. */
     if (event.status === "cancelled") continue;
-    const item = eventItem({ evid, event, members, projects, mid: feedKey });
+    const item = eventItem({ evid, event, members, projects, mid: feedKey, settings });
     if (item) items.push(item);
   }
 
@@ -183,12 +189,13 @@ export function buildMemberCalendar({
   events,
   exceptions,
   projects,
+  settings = {},
   mid,
   feedUrl,
   generatedAt = Date.now(),
   fallbackDisplayName = "",
 }) {
-  const selection = buildMemberItems({ members, events, exceptions, projects, mid });
+  const selection = buildMemberItems({ members, events, exceptions, projects, mid, settings });
   const displayName = selection.displayName || trimmed(fallbackDisplayName);
   if (!displayName) return null;
 
