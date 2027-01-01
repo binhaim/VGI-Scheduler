@@ -16,7 +16,7 @@
 6. **시간표** — 월~금 주간이 기본(토·일도 볼 수 있다), 한 달은 한 화면에. `전체`로 보면 내가 들어가는 미팅에 테두리가 있다. 조정자는 블록을 끌어서 그 회차를 바로 옮기고, 아래 끝을 끌어 길이를 바꾸고, 빈 곳을 끌어 새 일정을 만든다. 옮긴 뒤 알림에서 `매주`로 넓힐 수 있다.
    학회 주간은 `이 주 정리`에서 진행할 미팅만 남긴다. 글 복사, PNG, .ics, 개인 구독.
 7. **리딩 그룹** — 학기별 발표 순서. `빈 자리 채우기`는 명단 순서대로, 지난 학기 마지막 발표자 다음부터, 빠지는 사람은 다음 주로. 이름을 끌어 맞바꾸고, `쉬기`를 누르면 그 주 회차를 취소하고 뒤 발표자를 한 주씩 민다.
-   발표할 논문은 본인이 적는다.
+   인원 메뉴의 `학기/방학별 발표 인원`을 켜면 학기 중 Junior 1명, 방학 Senior 1명 + Junior 1명을 기본으로 각각 인원을 정할 수 있다. 등록된 학기 날짜로 구분하며 방학 회차도 자동으로 채운다. 왼쪽 명단에서 소속을 편집하고, 이미 짠 순서에 적용하려면 `처음부터 다시 짜기`를 사용한다. 발표할 논문은 본인이 적는다.
 8. **찾기** — `/`를 누르면 미팅·사람·날짜·할 일을 한 칸에서 찾는다(초성도 된다). 바꾼 것은 알림의 `되돌리기`나 ⌘Z로 돌아간다.
 
 ## Firebase 스키마
@@ -32,7 +32,7 @@ vgi/
   meetings/{mtid}  { title, type, participants, durationMin, rangeStart, rangeEnd,
                      projectId, location, description, status, confirmedEventId?, ... }
   events/{evid}    { title, type, start, end, participants, projectId, location, meetingId?, ts }
-  rotations/{mtid} { perWeek, roster:{mid:순번}, weeks:{"월요일":{who:{mid:자리}, papers:{mid:제목}, note, skip}}, split?, rank? }   # 리딩 그룹 발표 순서
+  rotations/{mtid} { perWeek, roster:{mid:순번}, weeks:{"월요일":{who:{mid:자리}, papers:{mid:제목}, note, skip}}, split?, rank?, periodSplit?:{semester:{S,J},vacation:{S,J}} }   # 리딩 그룹 발표 순서
 ```
 
 - availability는 프로젝트가 아니라 **member × semester** 전역 데이터

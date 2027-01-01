@@ -724,3 +724,78 @@ test("이미 지난 주라도 하던 미팅인데 회차가 없으면 발표한 
   reset(); app.rgPlace("rg1", "m1", null, weeks()[3].wk, 1); delete state.events[weeks()[3].live[0]]; const wk = weeks()[3].wk, NOW = Date.now;
   Date.now = () => new Date(`${A(wk, 9)}T12:00:00`).getTime(); try { assert.ok(weeks()[3].lost); } finally { Date.now = NOW; }
 });
+
+/* 학기 중 Junior 1명, 방학 Senior/Junior 1명씩. 날짜별 규칙은 같은 로테이션 안에서 적용한다. */
+const periodRules = { semester: { S: 0, J: 1 }, vacation: { S: 1, J: 1 } };
+function addBreakMeetings() {
+  for (const [i, offset] of [-8, -1].entries()) {
+    const date = A(SEM_START, offset);
+    state.events[`brk${i}`] = { ...state.events[app.occurrencesOf("rg1")[0]], start: D(date, 10, 30), end: D(date, 12), seriesDate: date };
+  }
+}
+
+test("학기/방학별 설정 — 방학 두 자리, 학기 한 자리로 자동 배정하고 Junior 순번을 이어 간다", () => {
+  reset(); addBreakMeetings(); seniorize("m1", "m2");
+  app.rgSetPeriodSplit("rg1", periodRules);
+  const before = weeks();
+  assert.equal(before.filter(w => w.brk && !w.off).length, 2);
+  assert.ok(before.every(w => w.per === (w.brk ? 2 : 1)));
+  const html = app.viewReading();
+  assert.match(html, /학기 1명 · 방학 2명/);
+  assert.match(html, /data-act="rgperiodn" data-g="S" data-period="semester"/);
+  assert.match(html, /data-act="rgperiodn" data-g="J" data-period="vacation"/);
+  assert.match(html, /자리 0\/20/);
+  assert.equal(app.rgFill("rg1", "semN"), 20);
+  const [a, b, c, d] = weeks();
+  assert.deepEqual(a.seats, ["m1", "m3"]);
+  assert.deepEqual(b.seats, ["m2", "m4"]);
+  assert.deepEqual(c.seats, ["m5"]);
+  assert.deepEqual(d.seats, ["m6"]);
+  assert.ok(weeks().filter(w => !w.brk).every(w => w.all.length === 1 && app.rgRankOf("rg1", w.all[0]) === "J"));
+  assert.deepEqual(app.rgPresentersOf(state.events.brk0), a.all);
+  assert.equal(app.rgFill("rg1", "semN"), 0);
+  assert.match(app.viewReading(), /자리 20\/20/);
+});
+
+test("기간별 규칙에서 방학을 쉬고 다시 진행하면 방학 발표만 밀리고 돌아온다", () => {
+  reset(); addBreakMeetings(); seniorize("m1", "m2");
+  app.rgSetPeriodSplit("rg1", periodRules);
+  app.rgFill("rg1", "semN");
+  const before = weeks().map(w => w.seats), [a, b] = weeks();
+  app.rgSkip("rg1", "semN", a.wk, true);
+  assert.deepEqual(weeks()[1].seats, a.seats);
+  assert.deepEqual(weeks().slice(2).map(w => w.seats), before.slice(2));
+  app.rgUnskip("rg1", "semN", a.wk, true);
+  assert.deepEqual(weeks().map(w => w.seats), before);
+  app.rgSkip("rg1", "semN", b.wk, true);
+  assert.deepEqual(weeks().slice(2).map(w => w.seats), before.slice(2));
+  app.rgUnskip("rg1", "semN", b.wk, true);
+  assert.deepEqual(weeks().map(w => w.seats), before);
+});
+
+test("공통 규칙으로 작성한 기존 발표자는 설정만 바꾸면 유지하고, 다시 짜기로 기간별 규칙을 적용한다", () => {
+  reset(); addBreakMeetings(); seniorize("m1", "m2");
+  app.rgSetSplit("rg1", { S: 1, J: 1 });
+  app.rgFill("rg1", "semN");
+  const saved = JSON.stringify(state.rotations.rg1.weeks);
+  app.rgSetPeriodSplit("rg1", periodRules);
+  assert.equal(JSON.stringify(state.rotations.rg1.weeks), saved);
+  assert.equal(app.rgFill("rg1", "semN", { reset: true }), 20);
+  assert.ok(weeks().every(w => w.all.length === w.per));
+  assert.ok(weeks().filter(w => !w.brk).every(w => app.rgRankOf("rg1", w.all[0]) === "J"));
+  app.rgSetPeriodSplit("rg1", null);
+  assert.deepEqual(app.rgSplit("rg1"), { S: 1, J: 1 });
+  assert.ok(weeks().every(w => w.per === 2));
+});
+
+test("기간별 발표 인원은 서로 독립적으로 바꾸고, 빈 그룹 자리와 방학 발표자 비우기를 처리한다", () => {
+  reset(); addBreakMeetings();
+  app.rgSetPeriodSplit("rg1", { semester: { S: 0, J: 2 }, vacation: { S: 1, J: 1 } });
+  assert.equal(app.rgFill("rg1", "semN"), 34);
+  assert.ok(weeks().filter(w => w.brk).every(w => w.seats[0] === null && w.seats[1]));
+  assert.ok(weeks().filter(w => !w.brk).every(w => w.all.length === 2));
+  assert.equal(app.rgClear("rg1", "semN"), 18);
+  assert.ok(weeks().every(w => !w.all.length));
+  app.runUndo();
+  assert.ok(weeks().every(w => w.all.length));
+});

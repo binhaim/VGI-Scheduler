@@ -1605,17 +1605,24 @@ const rgOf=mtid=>state.rotations?.[mtid]||{};
    두 그룹은 각자의 명단 순서로 따로 돈다 — 매주 시니어 한 명 + 주니어 한 명이 기본. */
 const RG_GROUPS=[['S','Senior'],['J','Junior']];
 const RG_GLABEL={S:'Senior',J:'Junior'};
-function rgSplit(mtid){
-  const sp=rgOf(mtid).split; if(!sp) return null;
+/* 학기/방학별 인원 설정을 켜면 기존 공통 규칙 대신 기간별 규칙을 쓴다. */
+const RG_PERIOD_DEFAULT={semester:{S:0,J:1},vacation:{S:1,J:1}};
+const rgPeriodSplit=mtid=>rgOf(mtid).periodSplit||null;
+function rgSplit(mtid,brk=false){
+  const periods=rgPeriodSplit(mtid), key=brk?'vacation':'semester';
+  const sp=periods?(periods[key]||RG_PERIOD_DEFAULT[key]):rgOf(mtid).split; if(!sp) return null;
   const S=Math.max(0,Math.min(3,Number(sp.S)||0)), J=Math.max(0,Math.min(3,Number(sp.J)||0));
-  return S+J?{S,J}:null;
+  return S+J?{S,J}:periods?{...RG_PERIOD_DEFAULT[key]}:null;
 }
-const rgPer=mtid=>{ const sp=rgSplit(mtid); return sp?sp.S+sp.J:Math.max(1,Math.min(4,Number(rgOf(mtid).perWeek)||RG_PER_WEEK)); };
+const rgPer=(mtid,brk=false)=>{ const sp=rgSplit(mtid,brk); return sp?sp.S+sp.J:Math.max(1,Math.min(4,Number(rgOf(mtid).perWeek)||RG_PER_WEEK)); };
 const rgRankOf=(mtid,mid)=>rgOf(mtid).rank?.[mid]==='S'?'S':'J';
 /* 자리(0부터)의 그룹 — 나누지 않았으면 null */
-const rgSeatGroup=(mtid,i)=>{ const sp=rgSplit(mtid); return sp?(i<sp.S?'S':i<sp.S+sp.J?'J':null):null; };
+const rgSeatGroup=(mtid,i,brk=false)=>{ const sp=rgSplit(mtid,brk); return sp?(i<sp.S?'S':i<sp.S+sp.J?'J':null):null; };
 function rgSetSplit(mtid,sp){
   rgUpdate(mtid,{split:sp?{S:Number(sp.S)||0,J:Number(sp.J)||0}:null});
+}
+function rgSetPeriodSplit(mtid,periods){
+  rgUpdate(mtid,{periodSplit:periods});
 }
 function rgSetRank(mtid,mid,g){
   rgEnsureRoster(mtid);
@@ -1695,9 +1702,9 @@ function rgPattern(mtid){
    학기 앞 방학에 실제로 열리는 주는 맨 위에(brk), 다음 학기를 아직 안 만들었으면 학기 뒤 방학 주를 맨 아래에 붙인다 */
 function rgWeeks(mtid,sid){
   const sem=state.semesters[sid]; if(!sem?.startDate||!sem?.endDate||!state.meetings[mtid]) return [];
-  const rg=rgOf(mtid), per=rgPer(mtid), pat=rgPattern(mtid), today=fmtDate(new Date());
+  const rg=rgOf(mtid), pat=rgPattern(mtid), today=fmtDate(new Date());
   /* 다른 주로 옮긴 회차도 원래 주의 것 — 발표자가 회차를 따라간다 */
-  const occ=occurrencesOf(mtid).map(id=>{ const ev=state.events[id]; return {id,ev,wk:occWk(ev),ds:ev.moved&&ev.seriesDate?ev.seriesDate:fmtDate(new Date(Number(ev.start)))}; });
+  const occ=occurrencesOf(mtid).map(id=>{ const ev=state.events[id]; return {id,ev,wk:occWk(ev),ds:rgOccDate(ev)}; });
   const inside=x=>ds=>ds>=x.startDate&&ds<=x.endDate, here=inside(sem);
   /* 한 주 — mine은 이 표에 들어올 날짜인지 */
   const make=(wk,no,mine,brk)=>{
@@ -1713,19 +1720,28 @@ function rgWeeks(mtid,sid){
            지난 학기에 끝난 미팅이면 이 학기 순서를 미리 짤 수 있게 둔다 */
         const mt=state.meetings[mtid]; if(mt.status==='confirmed'&&(untilOf(mt)>=sem.startDate||(mt.recurrence?.filledUntil||'')>=ds)){ if(who) lost=e>Date.now()||occ.some(o=>o.wk<wk); else kind='gone'; } }
     }
-    const slots=rgSlots(node,per);
-    return {wk,no,s,e,kind,off:kind==='cancelled'||kind==='none'||kind==='gone'||!!node.skip,skip:!!node.skip,...(lost&&!node.skip?{lost}:{}),...(brk?{brk:true}:{}),
+    const per=rgPer(mtid,brk), slots=rgSlots(node,per);
+    return {wk,no,s,e,kind,per,off:kind==='cancelled'||kind==='none'||kind==='gone'||!!node.skip,skip:!!node.skip,...(lost&&!node.skip?{lost}:{}),...(brk?{brk:true}:{}),
       evs:evs.map(o=>o.id),live:live.map(o=>o.id),slots,seats:slots.map(x=>x[0]||null),all:slots.flat(),papers:node.papers||{},note:node.note||''};
   };
   const own=[]; let no=0;
   for(let wk=mondayOf(sem.startDate),g=0; wk<=sem.endDate&&g<40; wk=addDays(wk,7),g++){ no++; const w=make(wk,no,here); if(w) own.push(w); }
   const list=semSorted(), at=list.indexOf(sid), prev=state.semesters[list[at-1]], next=state.semesters[list[at+1]], has=new Set(own.map(w=>w.wk)), gap=ds=>!semAt(ds);
   const rest=(from,to,max)=>{ const l=[]; for(let wk=from; wk<=to&&l.length<max; wk=addDays(wk,7)){ if(has.has(wk)) continue; const w=make(wk,0,gap,true); if(w&&(w.all.length||addDays(wk,6)>=today)) l.push(w); } return l; };
-  const head=prev?rest(mondayOf(prev.endDate),mondayOf(sem.startDate),12):[];
-  const tail=!next&&list.length?rest(mondayOf(sem.endDate),addDays(mondayOf(sem.endDate>today?sem.endDate:today),7*8),8):[];
+  const seasonal=!!rgPeriodSplit(mtid), firstBreak=seasonal&&!prev?occ.filter(o=>o.ds<sem.startDate&&gap(o.ds)&&addDays(o.wk,6)>=today).map(o=>o.wk).sort()[0]:null;
+  const head=prev||firstBreak?rest(prev?mondayOf(prev.endDate):firstBreak,mondayOf(sem.startDate),seasonal?Infinity:12):[];
+  const tail=!next&&list.length?rest(mondayOf(sem.endDate),addDays(mondayOf(sem.endDate>today?sem.endDate:today),7*8),seasonal?Infinity:8):[];
   let n=0; const out=[...head,...own,...tail];
   out.forEach(w=>w.n=w.off||w.brk?0:++n);
   return out;
+}
+/* 옮긴 회차는 원래 날짜가 속한 기간의 발표 규칙을 유지한다. */
+const rgOccDate=ev=>ev.moved&&ev.seriesDate?ev.seriesDate:fmtDate(new Date(Number(ev.start)));
+function rgBreakWeek(mtid,wk){
+  const evs=occurrencesOf(mtid).map(id=>state.events[id]).filter(ev=>occWk(ev)===wk);
+  const ev=evs.find(ev=>isLive(ev)&&!ev.extra)||evs.find(isLive)||evs[0];
+  const pat=rgPattern(mtid), ds=ev?rgOccDate(ev):pat?fmtDate(new Date(dayMs(wk)+pat.off)):wk;
+  return !semAt(ds);
 }
 /* 'N주' 또는 '방학' */
 const rgNo=w=>w.brk?'방학':`${w.no}주`;
@@ -1781,11 +1797,11 @@ function rgReorder(mtid,mid,beforeMid){
 }
 /* 이 주(firstWk) 앞에서 마지막으로 발표한 사람의 다음 순번 — 로테이션은 학기를 넘어 이어진다 */
 function rgCursor(mtid,firstWk,roster){
-  const weeks=rgOf(mtid).weeks||{}, per=rgPer(mtid);
+  const weeks=rgOf(mtid).weeks||{};
   const keys=Object.keys(weeks).filter(k=>k<firstWk).sort().reverse();
   for(const k of keys){
     if(weeks[k]?.skip) continue;
-    const seats=rgAll(weeks[k],per);
+    const seats=rgAll(weeks[k],rgPer(mtid,rgPeriodSplit(mtid)&&rgBreakWeek(mtid,k)));
     for(let i=seats.length-1;i>=0;i--){
       const at=roster.indexOf(seats[i]);
       if(at>=0) return (at+1)%roster.length;
@@ -1809,15 +1825,15 @@ const rgWhen=w=>w?.s?`${mdLabel(fmtDate(new Date(w.s)))}(${WD[new Date(w.s).getD
    reset이면 앞으로의 주를 비우고 처음부터. 지난 주는 건드리지 않는다. */
 /* 채우기 계획만 세운다 (쓰지 않음) — 명단의 '다음' 표시도 이걸로 계산해 실제 채우기와 어긋나지 않게 */
 function rgPlan(mtid,sid,reset,roster){
-  const per=rgPer(mtid); roster=roster||rgRoster(mtid);
+  const seasonal=!!rgPeriodSplit(mtid); roster=roster||rgRoster(mtid);
   const weeks=rgWeeks(mtid,sid);
   const out={upd:{},made:0,first:null,firstBy:{},target:[]};
   if(!roster.length||!weeks.length) return out;
-  const target=out.target=weeks.filter(w=>!w.off&&!w.brk&&!w.lost&&!rgPastWeek(w)), first=(weeks.find(w=>!w.brk)||weeks[0]).wk;    // 방학 주는 손으로만 넣는다
+  const target=out.target=weeks.filter(w=>!w.off&&(seasonal||!w.brk)&&!w.lost&&!rgPastWeek(w)), first=(weeks.find(w=>seasonal||!w.brk)||weeks[0]).wk;
   const seats={}, cur={}, bag={};
   if(reset) target.forEach(w=>w.all.forEach(m=>{ if(w.papers[m]) (bag[m]=bag[m]||[]).push(w.papers[m]); }));      // 처음부터 다시 짜도 적어 둔 제목은 그 사람의 새 주로 따라간다
   target.forEach(w=>{
-    seats[w.wk]=reset?Array(per).fill(null):w.seats.slice(0,per);
+    seats[w.wk]=reset?Array(w.per).fill(null):w.seats.slice(0,w.per);
     cur[w.wk]=reset?[]:w.all.slice(); });                     // 함께 발표하는 사람도 그 주엔 이미 발표자
   const cnt={}; roster.forEach(m=>cnt[m]=0);
   weeks.forEach(w=>{ if(w.off||w.lost) return; (cur[w.wk]||w.all).forEach(m=>{ if(cnt[m]!=null) cnt[m]++; }); });
@@ -1832,9 +1848,9 @@ function rgPlan(mtid,sid,reset,roster){
   target.forEach(w=>{
     const arr=seats[w.wk];
     const away=m=>w.s?(memberAway(m,w.s,w.e)?1:0):0;
-    for(let i=0;i<per;i++){
+    for(let i=0;i<w.per;i++){
       if(arr[i]) continue;
-      const g=rgSeatGroup(mtid,i), P=pool(g);
+      const g=rgSeatGroup(mtid,i,w.brk), P=pool(g);
       const pick=P.list.filter(m=>!cur[w.wk].includes(m))
         .sort((a,b)=>away(a)-away(b)||cnt[a]-cnt[b]||P.dist(a)-P.dist(b))[0];
       if(!pick) continue;                                    // 그 그룹에 사람이 없으면 그 자리만 비워 둔다
@@ -1868,7 +1884,7 @@ function rgFill(mtid,sid,opts={}){
 const rgUnpush=(mtid,weeks)=>Object.fromEntries(weeks.filter(w=>!rgPastWeek(w)&&rgOf(mtid).weeks?.[w.wk]?.pushed).flatMap(w=>[[`weeks/${w.wk}/pushed`,null],[`weeks/${w.wk}/spill`,null]]));
 /* 앞으로의 주 발표자를 전부 비운다 */
 function rgClear(mtid,sid){
-  const all=rgWeeks(mtid,sid), weeks=all.filter(w=>!w.brk&&!rgPastWeek(w)&&w.all.length); if(!weeks.length) return 0;
+  const all=rgWeeks(mtid,sid), weeks=all.filter(w=>(rgPeriodSplit(mtid)||!w.brk)&&!rgPastWeek(w)&&w.all.length); if(!weeks.length) return 0;
   const keep=rgKeep(mtid), upd=rgUnpush(mtid,all); weeks.forEach(w=>{ upd[`weeks/${w.wk}/who`]=null; upd[`weeks/${w.wk}/papers`]=null; }); rgUpdate(mtid,upd);
   toast(`${weeks.length}주의 발표자를 비웠습니다`,{undo:keep()});
   return weeks.length;
@@ -1879,7 +1895,7 @@ function rgClear(mtid,sid){
    opt.occ — 맞바꿀 사람(함께 발표하는 자리에서 누구와 바꿀지). opt.join — 밀어내지 않고 함께 발표.
    발표 제목(papers)은 사람을 따라간다. 함께 발표에 들어가면 그 자리 제목을 같이 쓴다. */
 function rgPlace(mtid,mid,fromWk,toWk,toSeat,opt={}){
-  const per=rgPer(mtid), W=wk=>rgOf(mtid).weeks?.[wk]||{};
+  const W=wk=>rgOf(mtid).weeks?.[wk]||{};
   const upd={}, P=(wk,f,m)=>`weeks/${wk}/${f}/${m}`;
   const paperOf=(wk,m)=>W(wk).papers?.[m]||null;
   if(!toWk){
@@ -1888,7 +1904,7 @@ function rgPlace(mtid,mid,fromWk,toWk,toSeat,opt={}){
     rgUpdate(mtid,upd); return true;
   }
   const seat=Math.max(1,Number(toSeat)||1);
-  const slot=rgSlots(W(toWk),per)[seat-1]||[];
+  const per=rgPer(mtid,rgPeriodSplit(mtid)&&rgBreakWeek(mtid,toWk)), slot=rgSlots(W(toWk),per)[seat-1]||[];
   if(slot.includes(mid)) return false;
   const fromSeat=fromWk?Number(W(fromWk).who?.[mid])||null:null;
   if(opt.join&&slot.length){                                   // 함께 발표
@@ -1937,13 +1953,21 @@ function rgKeep(mtid){
     };
   };
 }
-/* 그 주 뒤로 발표가 밀리고 당겨지는 주들 — 쉬는 주, 방학, 이미 지난 주는 건너뛴다 */
-const rgAhead=(weeks,wk)=>{ const t=rgAt(weeks.find(x=>x.wk===wk)); return weeks.filter(x=>rgAt(x)>t&&!x.off&&!x.brk&&!x.lost&&!rgPastWeek(x)).sort(rgByAt).map(x=>x.wk); };
+/* 기간별 규칙을 쓰면 방학과 학기 사이에서는 발표 순서를 밀지 않는다. */
+function rgShiftWeeks(mtid,weeks,wk){
+  if(!rgPeriodSplit(mtid)) return weeks;
+  const i=weeks.findIndex(w=>w.wk===wk), brk=!!weeks[i]?.brk; let a=i,b=i+1;
+  while(a>0&&!!weeks[a-1].brk===brk) a--;
+  while(b<weeks.length&&!!weeks[b].brk===brk) b++;
+  return weeks.slice(a,b);
+}
+/* 그 주 뒤로 발표가 밀리고 당겨지는 주들 — 쉬는 주와 이미 지난 주는 건너뛴다 */
+const rgAhead=(mtid,weeks,wk)=>{ const t=rgAt(weeks.find(x=>x.wk===wk)); return rgShiftWeeks(mtid,weeks,wk).filter(x=>rgAt(x)>t&&!x.off&&(rgPeriodSplit(mtid)||!x.brk)&&!x.lost&&!rgPastWeek(x)).sort(rgByAt).map(x=>x.wk); };
 /* 이 주 쉼 — 회차가 있으면 회차를 취소하고(시간표에도 반영), 없으면 쉼 표시.
    그 주에 발표자가 있으면 뒤로 한 주씩 민다. 마지막 주 발표자는 자리가 없어 빠지고, 다시 진행할 때 돌아오도록 적어 둔다(spill, 언제 밀었는지는 pushed) */
 function rgSkip(mtid,sid,wk,quiet){
   const weeks=rgWeeks(mtid,sid), w=weeks.find(x=>x.wk===wk); if(!w||w.off) return null;
-  const keep=rgKeep(mtid), N=k=>rgOf(mtid).weeks?.[k]||{}, push=w.all.length>0, chain=push?[wk,...rgAhead(weeks,wk)]:[wk], end=clone(N(chain[chain.length-1])), dropped=push?rgAll({who:end.who},rgPer(mtid)):[], upd={};
+  const keep=rgKeep(mtid), N=k=>rgOf(mtid).weeks?.[k]||{}, push=w.all.length>0, chain=push?[wk,...rgAhead(mtid,weeks,wk)]:[wk], end=clone(N(chain[chain.length-1])), dropped=push?rgAll({who:end.who},w.per):[], upd={};
   if(push){
     chain.forEach((k,i)=>['who','papers'].forEach(f=>upd[`weeks/${k}/${f}`]=i?clone(N(chain[i-1])[f]??null):null));
     upd[`weeks/${wk}/pushed`]=Date.now(); upd[`weeks/${wk}/spill`]=end.who?{who:end.who,...(end.papers?{papers:end.papers}:{})}:null;
@@ -1958,10 +1982,10 @@ function rgSkip(mtid,sid,wk,quiet){
 /* 다시 진행 — 쉬면서 미뤘던 발표자를 한 주씩 당겨 되돌리고, 취소했던 회차도 되살린다 */
 function rgUnskip(mtid,sid,wk,quiet,only){
   const weeks=rgWeeks(mtid,sid), w=weeks.find(x=>x.wk===wk); if(!w||!w.off||w.kind==='none'||w.kind==='gone') return null;
-  const keep=rgKeep(mtid), N=k=>rgOf(mtid).weeks?.[k]||{}, at=k=>Number(N(k).pushed)||0, pull=at(wk)>0&&!w.all.length&&!weeks.some(x=>rgAt(x)>rgAt(w)&&!x.off&&!x.brk&&rgPastWeek(x)), chain=pull?[wk,...rgAhead(weeks,wk)]:[wk], upd={};      // 그 뒤에 이미 연 주가 있으면 당기지 않는다
+  const keep=rgKeep(mtid), N=k=>rgOf(mtid).weeks?.[k]||{}, at=k=>Number(N(k).pushed)||0, pull=at(wk)>0&&!w.all.length&&!rgShiftWeeks(mtid,weeks,wk).some(x=>rgAt(x)>rgAt(w)&&!x.off&&(rgPeriodSplit(mtid)||!x.brk)&&rgPastWeek(x)), chain=pull?[wk,...rgAhead(mtid,weeks,wk)]:[wk], upd={};      // 그 뒤에 이미 연 주가 있으면 당기지 않는다
   if(pull){
     /* 여러 주를 쉬었으면 나중에 밀려난 사람부터 돌아온다 — 남은 사람은 다음에 되살릴 주로 넘긴다 */
-    const q=[wk,...weeks.filter(x=>x.off&&at(x.wk)>at(wk)).map(x=>x.wk).sort((a,b)=>at(a)-at(b))], sp=q.map(k=>clone(N(k).spill||null)), ret=sp[sp.length-1];
+    const q=[wk,...rgShiftWeeks(mtid,weeks,wk).filter(x=>x.off&&at(x.wk)>at(wk)).map(x=>x.wk).sort((a,b)=>at(a)-at(b))], sp=q.map(k=>clone(N(k).spill||null)), ret=sp[sp.length-1];
     chain.forEach((k,i)=>['who','papers'].forEach(f=>upd[`weeks/${k}/${f}`]=i<chain.length-1?clone(N(chain[i+1])[f]??null):ret?.[f]||null));
     q.slice(1).forEach((k,i)=>upd[`weeks/${k}/spill`]=sp[i]);
   }
@@ -1998,7 +2022,7 @@ function rgDrop(mtid,mids){
 function rgPresentersOf(ev){
   const mtid=ev?.seriesId||ev?.meetingId; if(!mtid) return [];
   const node=state.rotations?.[mtid]?.weeks?.[occWk(ev)];
-  return node?rgAll(node,rgPer(mtid)):[];
+  return node?rgAll(node,rgPer(mtid,!semAt(rgOccDate(ev)))):[];
 }
 /* 발표 제목은 조정자 또는 발표자 본인이 적는다 */
 const canEditPaper=mid=>isManager()||(!!state.me&&state.me===mid);
@@ -3333,7 +3357,7 @@ function upcoming(mid,n){
 function presentersLabel(ev){
   const mtid=ev?.seriesId||ev?.meetingId; if(!mtid) return '';
   const node=state.rotations?.[mtid]?.weeks?.[occWk(ev)];
-  return node?rgSlots(node,rgPer(mtid)).filter(x=>x.length).map(x=>x.map(memberName).join(' & ')).join(', '):'';
+  return node?rgSlots(node,rgPer(mtid,!semAt(rgOccDate(ev)))).filter(x=>x.length).map(x=>x.map(memberName).join(' & ')).join(', '):'';
 }
 /* 앞으로 내가 발표하는 첫 주 */
 function myNextTalk(){
@@ -3939,44 +3963,46 @@ function viewReading(){
   const need=!rgNextSemId()&&(!sem||sem.endDate<addDays(td,60)), banner=state.semDraft?viewSemForm():need?`<div class="note"><span>다음 학기가 아직 등록되지 않았습니다. ${mgr?'<button type="button" class="linkish" data-act="semadd">다음 학기 만들기</button>':'조정자가 만들면 여기에 발표 순서가 나옵니다.'}</span></div>`:'';
   if(!sem) return `<div class="page"><section class="main">${banner}${emptyBox('book-open','등록된 학기가 없습니다','학기를 만들면 한 학기 발표 순서를 한 장으로 짤 수 있습니다.')}</section></div>`;
 
-  const per=rgPer(mtid), sp=rgSplit(mtid), nSel=(act,sel,from,g)=>`<select data-act="${act}"${g?` data-g="${g}"`:''}>${[0,1,2,3,4].filter(v=>v>=from&&(from||v<4)).map(v=>`<option value="${v}" ${v===sel?'selected':''}>${v}명</option>`).join('')}</select>`;
-  const weeks=rgWeeks(mtid,sid), roster=rgRoster(mtid), cnt=rgCounts(weeks), live=weeks.filter(w=>!w.off&&!w.brk&&!w.lost), pick=state.rgPick;
-  const total=live.length*per, seatN=w=>w.seats.slice(0,per).filter(Boolean).length, filled=live.reduce((a,w)=>a+seatN(w),0), todo=live.reduce((a,w)=>a+(rgPastWeek(w)?0:per-seatN(w)),0);      // 지난 주의 빈 자리는 채울 수 없다
+  const periods=rgPeriodSplit(mtid), per=rgPer(mtid), sp=rgSplit(mtid), nSel=(act,sel,from,g,period)=>`<select data-act="${act}"${g?` data-g="${g}"`:''}${period?` data-period="${period}"`:''}>${[0,1,2,3,4].filter(v=>v>=from&&(from||v<4)).map(v=>`<option value="${v}" ${v===sel?'selected':''}>${v}명</option>`).join('')}</select>`;
+  const weeks=rgWeeks(mtid,sid), roster=rgRoster(mtid), cnt=rgCounts(weeks), live=weeks.filter(w=>!w.off&&(periods||!w.brk)&&!w.lost), pick=state.rgPick;
+  const total=live.reduce((a,w)=>a+w.per,0), seatN=w=>w.seats.slice(0,w.per).filter(Boolean).length, filled=live.reduce((a,w)=>a+seatN(w),0), todo=live.reduce((a,w)=>a+(rgPastWeek(w)?0:w.per-seatN(w)),0);      // 지난 주의 빈 자리는 채울 수 없다
   const plan=mgr&&todo?rgPlan(mtid,sid,false,roster):null, hint=(wk,i)=>{ const u=plan?.upd||{}, k=Object.keys(u).find(x=>x.startsWith(`weeks/${wk}/who/`)&&u[x]===i+1); return k?k.split('/')[3]:''; };
   /* 대부분의 주는 시각이 같다 — 위에 한 번만 적고, 다른 주만 따로 표시한다 */
   const tf={}; live.forEach(w=>{ if(w.s){ const k=`${WD[new Date(w.s).getDay()]} ${hm(w.s)}~${hm(w.e)}`; tf[k]=(tf[k]||0)+1; } });
   const common=Object.keys(tf).sort((a,b)=>tf[b]-tf[a])[0]||'', nextW=weeks.filter(w=>!w.off&&!w.lost&&!rgPastWeek(w)).sort(rgByAt)[0];
   const mine=me?weeks.filter(w=>!w.off&&!w.lost&&w.all.includes(me)).sort(rgByAt):[];
+  const periodFields=(label,key,brk)=>{ const rule=rgSplit(mtid,brk); return `<div class="pop-h">${label} · ${rule.S+rule.J}명</div><div class="pop-f"><label class="fsel">Senior ${nSel('rgperiodn',rule.S,0,'S',key)}</label><label class="fsel">Junior ${nSel('rgperiodn',rule.J,0,'J',key)}</label></div>`; };
   const bar=`<div class="tb">${stageRow()}<span class="sub">${[common?`${recurKey(mt)?RECUR_LABEL[recurKey(mt)]+' ':''}${common}`:'',mgr?`자리 ${filled}/${total}`:''].filter(Boolean).join(' · ')}</span><span class="sp"></span>
       ${me?`<span class="rg-my">내 발표${mine.length?mine.map(w=>` <b${rgPastWeek(w)?' class="past"':''}>${rgWhen(w)}</b>`).join(''):` <b class="past">${todo?'아직 없음':'이 학기에는 없음'}</b>`}</span>`:''}
       ${mtSel}
-      ${mgr?`${menu('rgn',sp?`Senior ${sp.S} + Junior ${sp.J}`:`한 주 ${per}명`,`
-          <div class="pop-h">한 주에 몇 명이 발표하나</div>
+      ${mgr?`${menu('rgn',periods?`학기 ${per}명 · 방학 ${rgPer(mtid,true)}명`:sp?`Senior ${sp.S} + Junior ${sp.J}`:`한 주 ${per}명`,`
+          ${toggle(!!periods,'학기/방학별 발표 인원','data-act="rgperiod"')}
+          ${periods?`${periodFields('학기 중','semester',false)}${periodFields('방학','vacation',true)}<p class="pop-p">등록된 학기 날짜를 기준으로 자동 배정합니다. 왼쪽 명단에서 Senior/Junior 소속을 옮길 수 있습니다. 이미 짠 순서는 ‘처음부터 다시 짜기’로 적용하세요.</p>`:`<div class="pop-h">한 주에 몇 명이 발표하나</div>
           ${sp?`<div class="pop-f"><label class="fsel">Senior ${nSel('rgsplitn',sp.S,0,'S')}</label><label class="fsel">Junior ${nSel('rgsplitn',sp.J,0,'J')}</label></div>`:`<div class="pop-f"><label class="fsel">한 주 ${nSel('rgper',per,1)}</label></div>`}
           ${toggle(!!sp,'Senior/Junior 나누기','data-act="rgsplit" title="두 그룹이 각자의 명단 순서대로 따로 돕니다"')}
-          <p class="pop-p">${sp?'두 그룹이 각자 순서대로 돕니다. 소속은 왼쪽 명단에서 끌어 바꿉니다.':'켜면 매주 Senior와 Junior가 한 명씩, 각자 순서대로 돕니다.'}</p>`,{right:true})}`:''}
+          <p class="pop-p">${sp?'두 그룹이 각자 순서대로 돕니다. 소속은 왼쪽 명단에서 끌어 바꿉니다.':'켜면 매주 Senior와 Junior가 한 명씩, 각자 순서대로 돕니다.'}</p>`}`,{right:true})}`:''}
       ${menu('rgshare',mgr?ic('ellipsis',18):'내보내기',`
           ${menuItem('copy','글로 복사','data-act="rgcopy"','메신저에 바로 붙여 넣기')}${menuItem('image','PNG로 저장','data-act="rgpng"','한 학기를 한 장으로')}
           ${mgr?`<div class="pop-line"></div>${menuItem('shuffle','명단 순서 섞기',`data-act="rgshuffle"${roster.length>1?'':' disabled'}`,'이미 짠 주는 그대로 둡니다')}
           ${menuItem('rotate-ccw','처음부터 다시 짜기','data-act="rgreset"','앞으로의 주를 명단 순서대로 새로')}
-          ${menuItem('eraser','발표자 모두 비우기',`data-act="rgclear"${weeks.some(w=>!w.brk&&!rgPastWeek(w)&&w.all.length)?'':' disabled'}`,'지난 주는 그대로 둡니다')}
+          ${menuItem('eraser','발표자 모두 비우기',`data-act="rgclear"${weeks.some(w=>(periods||!w.brk)&&!rgPastWeek(w)&&w.all.length)?'':' disabled'}`,'지난 주는 그대로 둡니다')}
           ${rgNextSemId()?'':menuItem('calendar-plus','다음 학기 만들기','data-act="semadd"')}`:''}`,{right:true,btn:mgr?'ib':'btn ghost',title:mgr?'내보내기, 더 보기':''})}
       ${mgr?`<button type="button" class="btn" data-act="rgfill" ${todo?'':'disabled'} title="앞으로의 빈 자리를 명단 순서대로 채웁니다. 그 주에 휴가·출장인 사람은 다음 주로 미룹니다">빈 자리 채우기${todo?` <em>${todo}</em>`:''}</button>`:''}
     </div>`;
 
   /* 한 달이 한 줄, 한 주가 한 칸. 한 학기가 한 화면에 들어오게 줄 높이를 나눈다 (제목 줄과 여백을 뺀 높이) */
-  const months=rgMonths(weeks), H=typeof window!=='undefined'&&window.innerHeight||900, lanes=g=>Math.max(per,...g.w.map(w=>w.slots.length));
+  const months=rgMonths(weeks), H=typeof window!=='undefined'&&window.innerHeight||900, lanes=g=>Math.max(...g.w.map(w=>w.slots.length));
   const lh=Math.min(34,Math.max(27,Math.floor((H-94-months.length*44)/Math.max(1,months.reduce((n,g)=>n+lanes(g),0)))));
   const paperW=t=>Math.round([...t].reduce((n,c)=>n+(c>'~'?11.8:/[A-Zmw]/.test(c)?8.8:6.8),0)+18);
   const lane=(w,i)=>{
-    const slot=w.slots[i]||[], m=slot[0]||null, mineSeat=slot.includes(me); if(i>=per&&!m) return '';
+    const slot=w.slots[i]||[], m=slot[0]||null, mineSeat=slot.includes(me); if(i>=w.per&&!m) return '';
     const cand=mgr&&pick&&!slot.includes(pick.mid)&&!(m&&pick.wk!==w.wk&&w.all.includes(pick.mid));
     /* 함께 발표하면 제목은 하나 — 자리의 첫 제목을 보여 주고, 고치면 함께하는 사람 모두에게 쓴다 */
     const pp=slot.map(x=>w.papers[x]).find(Boolean)||'', st=`style="--pw:${paperW(pp)}px"`;
     const paper=m?(slot.some(canEditPaper)
       ?`<input type="text" class="rg-paper${pp?'':' none'}" ${st} value="${esc(pp)}" title="${esc(pp)}" placeholder="${mineSeat?'논문 제목 적기':'논문 제목'}" data-act="rgpaper" data-wk="${w.wk}" data-mid="${slot.join(',')}" aria-label="${esc(slot.map(memberName).join(', '))} 발표 제목">`
       :pp?`<span class="rg-paper" ${st} title="${esc(pp)}">${esc(pp)}</span>`:''):'';
-    const join=mgr&&slot.length&&slot.length<RG_MAX_CO&&i<per
+    const join=mgr&&slot.length&&slot.length<RG_MAX_CO&&i<w.per
       ?`<span class="rg-join${pick&&cand?' on':''}" data-rgjoin="1" data-act="rgjoin" data-wk="${w.wk}" data-seat="${i+1}" title="여기에 놓으면 ${esc(memberName(m))} 님과 함께 발표합니다">＋함께</span>`:'';
     const sug=!m&&!pick?hint(w.wk,i):'';
     const empty=sug?`<button type="button" class="rg-empty" data-act="rgtake" data-wk="${w.wk}" data-seat="${i+1}" data-mid="${sug}" title="차례인 ${esc(memberName(sug))} 님을 넣습니다">${ic('plus',13)}${esc(memberName(sug))}</button>`:`<span class="rg-empty">${mgr?'빈 자리':'미정'}</span>`;
@@ -3991,7 +4017,7 @@ function viewReading(){
     const head=`<div class="rg-d"><b>${d?mdLabel(fmtDate(d)):mdLabel(w.wk)}</b><span${w.lost?' title="시간표에는 이 주 회차가 없습니다. 쉬기를 누르면 발표자를 한 주씩 미룹니다"':w.kind==='planned'?' title="회차가 아직 만들어지지 않은 주입니다. 지금 반복 규칙으로 계산한 날짜입니다"':''}>${w.lost?'<em>회차 없음</em>':diff&&w.kind!=='gone'?`<em>${WD[d.getDay()]} ${hm(w.s)}</em>`:rgNo(w)}</span>${note}${next?`<i class="rg-dd">${days<=0?'오늘':days===1?'내일':`D-${days}`}</i>`:''}${act}</div>`;
     const cls=`rg-w${past?' past':''}${next?' next':''}${me&&w.all.includes(me)?' mine':''}`;
     if(w.off) return `<div class="${cls} off">${head}<div class="rg-rest"><span>${w.kind==='none'?'격주라 모이지 않음':w.kind==='gone'?`이 주 회차 없음${w.note?' · '+esc(w.note):''}`:`쉼${w.note?' · '+esc(w.note):''}`}</span></div></div>`;
-    return `<div class="${cls}">${head}${Array.from({length:Math.max(per,w.slots.length)},(_,i)=>lane(w,i)).join('')}</div>`;
+    return `<div class="${cls}">${head}${Array.from({length:Math.max(w.per,w.slots.length)},(_,i)=>lane(w,i)).join('')}</div>`;
   };
   const map=months.map(g=>`<div class="rg-mo${g.brk?' brk':''}" style="--lh:${lh}px"><b class="rg-ml">${g.brk?'방학':`${g.m}월`}</b>${g.w.map(w=>cell(w)).join('')}</div>`).join('');
 
@@ -4457,7 +4483,7 @@ function bindEvents(){
     'mtunconfirm','mtboard','avboard','mtview','memadd','memfield','memdelete','memactive','memalways',
     'semadd','semsave','semcancel','semfield','semdelete','setfield','setzoom','mtmanager',
     'projadd','projdelete','projmember','projname','avpick',
-    'rgchip','rgseat','rgtake','rgfill','rgreset','rgclear','rgskip','rgunskip','rgroster','rgshuffle','rgnote','rgper','rgunpick','rgsplit','rgsplitn','rgrank','rgjoin']);
+    'rgchip','rgseat','rgtake','rgfill','rgreset','rgclear','rgskip','rgunskip','rgroster','rgshuffle','rgnote','rgper','rgunpick','rgsplit','rgsplitn','rgperiod','rgperiodn','rgrank','rgjoin']);
   function actAllowed(act,t){
     if(MANAGER_ACTS.has(act)&&!isManager()){toast('조정자만 고칠 수 있습니다');return false;}
     if(act==='xnew'&&!canEditAv(t.dataset.mid||state.avMember)){toast('본인 일정만 추가할 수 있습니다');return false;}
@@ -4519,7 +4545,7 @@ function bindEvents(){
   function rgDo(run,msg){ const keep=rgKeep(rgMtId()); if(!run()) return false; const undo=keep(); if(undo) toast(msg,{undo}); return !!undo; }
   /* 명단·인원·그룹 — 바뀐 칸만 되돌린다. msg가 없으면 조용히(⌘Z로만) */
   function rgSet(run,msg,say){
-    const mtid=rgMtId(), get=()=>Object.fromEntries(['roster','rank','split','perWeek'].map(f=>[f,clone(rgOf(mtid)[f]??null)])), was=get(); run(mtid); const aft=get(); if(same(was,aft)) return;
+    const mtid=rgMtId(), get=()=>Object.fromEntries(['roster','rank','split','perWeek','periodSplit'].map(f=>[f,clone(rgOf(mtid)[f]??null)])), was=get(); run(mtid); const aft=get(); if(same(was,aft)) return;
     const undo=()=>{ const d=undoDiff(was,aft,get()); if(!Object.keys(d).length) return false; rgUpdate(mtid,d); render(); }; msg?toast(msg,{undo}):noteUndo(undo,say||'명단 바꾸기');
   }
   /* 놓으면 무슨 일이 생기나 — 끄는 이름 아래와 알림에 같은 말을 쓴다 */
@@ -4748,6 +4774,11 @@ function bindEvents(){
       rgDo(()=>rgPlace(rgMtId(),pick.mid,pick.wk||null,D.wk,Number(D.seat)||1,{join:true}),`${memberName(pick.mid)} 님이 ${rgWk(D.wk)}에 함께 발표합니다`);
       state.rgPick=null; render(); return;
     }
+    if(act==='rgperiod'){
+      const on=!!rgPeriodSplit(rgMtId());
+      rgSet(mtid=>{ rgEnsureRoster(mtid); rgSetPeriodSplit(mtid,on?null:RG_PERIOD_DEFAULT); },on?'공통 발표 인원 규칙으로 바꿨습니다':'학기 중 Junior 1명, 방학 Senior 1명과 Junior 1명으로 설정했습니다');
+      render(); return;
+    }
     if(act==='rgsplit'){
       const on=!!rgSplit(rgMtId()), fresh=!Object.keys(rgOf(rgMtId()).rank||{}).length;
       rgSet(mtid=>{ rgEnsureRoster(mtid); rgSetSplit(mtid,on?null:{S:1,J:1}); },on?'Senior와 Junior를 나누지 않습니다':fresh?'모두 Junior로 시작합니다. 왼쪽 명단에서 Senior 칸으로 끌어 옮기세요':'Senior와 Junior가 각자 순서대로 돕니다');
@@ -4929,6 +4960,13 @@ function bindEvents(){
     else if(act==='setme'){ t.blur?.(); const was=state.me, wm=state.calMember; glide(()=>{setMe(v);render();},'fade'); toast(v?`이제 ${memberName(v)} 님으로 봅니다`:'나를 비웠습니다',{undo:()=>{ setMe(was); state.calMember=wm; render(); }}); }
     else if(act==='rgmt'){state.rgMt=v;state.rgPick=null;render();}
     else if(act==='rgsem'){state.rgSem=v;state.rgPick=null;render();}
+    else if(act==='rgperiodn'){
+      const mtid=rgMtId(), periods=rgPeriodSplit(mtid), key=t.dataset.period, g=t.dataset.g;
+      if(!periods||!['semester','vacation'].includes(key)||!['S','J'].includes(g)) return;
+      const sp={...rgSplit(mtid,key==='vacation'),[g]:Number(v)||0};
+      if(!sp.S&&!sp.J){toast('한 주에 적어도 한 명은 있어야 합니다');render();return;}
+      rgSet(()=>rgUpdate(mtid,{[`periodSplit/${key}`]:sp}),`${key==='vacation'?'방학':'학기 중'}에는 Senior ${sp.S}명, Junior ${sp.J}명이 발표합니다`); render();
+    }
     else if(act==='rgsplitn'){const mtid=rgMtId(), sp={...(rgSplit(mtid)||{S:1,J:1}),[t.dataset.g]:Number(v)||0};
       if(!sp.S&&!sp.J){toast('한 주에 적어도 한 명은 있어야 합니다');render();return;}
       rgSet(()=>rgSetSplit(mtid,sp),`한 주에 Senior ${sp.S}명, Junior ${sp.J}명이 발표합니다`); render();}
