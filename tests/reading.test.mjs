@@ -194,7 +194,7 @@ test("처음 한 일을 되돌리면 빈 발표 순서도 남기지 않는다", 
 test("쉼·다시 진행은 되돌리기 한 번으로 발표자·회차가 함께 돌아온다", () => {
   reset();
   app.rgFill("rg1", "semN");
-  const snap = () => JSON.stringify([weeks().map((w) => [w.wk, w.off, w.slots, w.papers]), Object.values(state.events).map((e) => e.status || "")]);
+  const snap = () => JSON.stringify([weeks().map((w) => [w.wk, w.off, w.seats, w.papers]), Object.values(state.events).map((e) => e.status || "")]);
   const s0 = snap(), wk = weeks()[4].wk;
   app.rgSkip("rg1", "semN", wk);
   const s1 = snap();
@@ -306,10 +306,9 @@ test("시간표 블록과 회차 줄에 그 주 발표자가 나온다", () => {
   state.calPick = evid;
   assert.match(textOf(app.viewEvPop()), /발표.*가윤, 나래/, "눌러서 여는 창에도");
   state.calPick = null;
-  /* 둘이 함께하는 발표는 '&'로 묶는다 */
   assert.equal(app.presentersLabel(ev), "가윤, 나래");
-  app.rgPlace("rg1", "m5", null, weeks()[0].wk, 1, { join: true });
-  assert.equal(app.presentersLabel(ev), "가윤 & 마루, 나래");
+  app.rgPlace("rg1", "m5", null, weeks()[0].wk, 1);
+  assert.equal(app.presentersLabel(ev), "마루, 나래");
   assert.equal(app.presentersLabel({ start: ev.start }), "", "미팅이 아닌 일정엔 없다");
 });
 
@@ -421,61 +420,54 @@ test("나누기 화면 — 발표 칸은 Senior/Junior 구분 없이, 명단은 
   assert.doesNotThrow(() => app.doRender());
 });
 
-/* ---- 함께 발표 — 발표 하나를 두 명이 ---- */
-test("＋함께 — 명단·다른 주에서 같은 자리로 들어가고, 제목을 같이 쓰고, 두 명까지", () => {
-  reset();
-  app.rgFill("rg1", "semN");                                  // [m1,m2] [m3,m4] [m5,m6] ...
-  const [w0, w1] = [weeks()[0].wk, weeks()[1].wk];
-  /* 명단에서: 아무도 밀려나지 않는다 */
-  assert.equal(app.rgPlace("rg1", "m5", null, w0, 1, { join: true }), true);
-  assert.deepEqual(weeks()[0].slots, [["m1", "m5"], ["m2"]]);
-  assert.deepEqual(weeks()[0].seats, ["m1", "m2"], "seats는 자리마다 첫 사람");
-  assert.deepEqual(weeks()[0].all, ["m1", "m5", "m2"]);
-  /* 세 번째는 안 된다 */
-  assert.equal(app.rgPlace("rg1", "m6", null, w0, 1, { join: true }), false);
-  /* 이미 그 주 발표자면 안 된다 (다른 자리여도) */
-  assert.equal(app.rgPlace("rg1", "m2", null, w0, 1, { join: true }), false);
-  /* 다른 주에서: 원래 주에서 빠지고 제목을 들고 와 자리 제목이 된다 */
-  state.rotations.rg1.weeks[w1].papers = { m3: "Attention" };
-  assert.equal(app.rgPlace("rg1", "m3", w1, w0, 2, { join: true }), true);
-  assert.deepEqual(weeks()[0].slots, [["m1", "m5"], ["m2", "m3"]]);
-  assert.deepEqual(weeks()[1].all, ["m4"]);
-  assert.equal(weeks()[0].papers.m2, "Attention", "함께하는 사람도 같은 제목");
-  assert.match(app.rgText("rg1", "semN"), /가윤 & 마루 \/ 나래 & 다솜 — Attention/);
-  assert.deepEqual(app.rgPresentersOf(state.events[weeks()[0].live[0]]), ["m1", "m5", "m2", "m3"]);
+/* 기존 공동 발표 기록은 별도 자리로 읽고, 각자 제목을 유지한다. */
+test("발표자는 한 자리씩 차지하고, 예전 같은 자리의 두 사람도 각각 표시한다", () => {
+  reset(); const wk = weeks()[0].wk;
+  state.rotations.rg1 = { weeks: { [wk]: { who: { m1: 1, m2: 1 }, papers: { m1: "논문 A", m2: "논문 B" } } } };
+  assert.deepEqual(weeks()[0].seats, ["m1", "m2"]);
+  assert.equal(app.rgFill("rg1", "semN"), 30, "이미 두 사람이 있는 주에 한 사람을 더 채우지 않는다");
+  const html = app.viewReading();
+  assert.ok(!/data-rgjoin|rg-amp|＋함께/.test(html));
+  assert.match(weekOfMap(html, wk), /value="논문 A"[^>]*data-mid="m1"/);
+  assert.match(weekOfMap(html, wk), /value="논문 B"[^>]*data-mid="m2"/);
+  assert.match(app.rgText("rg1", "semN"), /가윤 — 논문 A \/ 나래 — 논문 B/);
+  assert.equal(app.presentersLabel(state.events[weeks()[0].live[0]]), "가윤, 나래");
+  state.settings.managers = { m0: true }; state.me = "m1";
+  const own = weekOfMap(app.viewReading(), wk);
+  assert.match(own, /data-act="rgpaper"[^>]*data-mid="m1"/);
+  assert.ok(!/data-act="rgpaper"[^>]*data-mid="m2"/.test(own));
 });
 
-test("함께 발표 — 채우기·횟수·쉼·빼기·맞바꾸기와 어울린다", () => {
-  reset();
-  const w0 = weeks()[0].wk;
-  app.rgPlace("rg1", "m1", null, w0, 1);
-  app.rgPlace("rg1", "m2", null, w0, 1, { join: true });
+test("기존 인원 초과 기록도 보존하고, 자리를 옮길 때 사람별 번호와 제목을 저장한다", () => {
+  reset(); app.rgFill("rg1", "semN");
+  const [w0, w1] = weeks().map(w => w.wk);
+  state.rotations.rg1.weeks[w0] = { who: { m1: 1, m2: 2, m5: 1 }, papers: { m1: "A", m2: "B", m5: "C" } };
+  state.rotations.rg1.weeks[w1].papers = { m3: "D" };
+  assert.deepEqual(weeks()[0].seats, ["m1", "m2", "m5"]);
+  assert.equal(app.rgPlace("rg1", "m5", w0, w1, 1), true);
+  assert.deepEqual(weeks()[0].seats, ["m1", "m2", "m3"]);
+  assert.deepEqual(state.rotations.rg1.weeks[w0].who, { m1: 1, m2: 2, m3: 3 });
+  assert.deepEqual(weeks()[0].papers, { m1: "A", m2: "B", m3: "D" });
+  assert.equal(weeks()[1].papers.m5, "C");
+  assert.ok(app.rgPlace("rg1", "m3", w0, null));
+  assert.deepEqual(weeks()[0].seats, ["m1", "m2"]);
+  assert.equal(app.rgPlace("rg1", "m6", null, w0, 3), false, "새 발표 자리를 임의로 늘리지 않는다");
+});
+
+test("이전 중복 자리 번호를 이동하거나 자동으로 채울 때도 개인별 번호로 저장한다", () => {
+  reset(); const w0 = weeks()[0].wk;
+  state.rotations.rg1 = { perWeek: 3, weeks: { [w0]: { who: { m1: 1, m2: 1 } } } };
   app.rgFill("rg1", "semN");
-  assert.deepEqual(weeks()[0].slots, [["m1", "m2"], ["m3"]], "채우기는 함께 발표를 건드리지 않고 빈 자리만");
-  const c = app.rgCounts(weeks()), total = weeks().filter((x) => !x.off).reduce((n, x) => n + x.all.length, 0);
-  assert.equal(Object.values(c).reduce((a, v) => a + v, 0), total, "함께 발표도 사람마다 1회로 센다");
-  assert.ok(Math.max(...Object.values(c)) - Math.min(...Object.values(c)) <= 1, "그래도 고르게");
-  /* 화면 — 두 이름과 제목 칸 하나, ＋함께는 꽉 찬 자리엔 없다 */
-  state.settings.managers = { m0: true }; state.me = "m0";
-  const html = app.viewReading();
-  assert.match(html, /data-act="rgpaper" data-wk="[^"]+" data-mid="m1,m2"/);
-  assert.match(html, /rg-amp/);
-  assert.equal((weekOfMap(html, w0).match(/data-rgjoin/g) || []).length, 1, "한 명뿐인 자리에만 ＋함께");
-  /* 맞바꾸기 — 누구와 바꿀지 고를 수 있다 */
-  const w1 = weeks()[1].wk, other = weeks()[1].seats[0];
-  app.rgPlace("rg1", other, w1, w0, 1, { occ: "m2" });
-  assert.deepEqual(weeks()[0].slots[0], ["m1", other].sort());
-  assert.ok(weeks()[1].all.includes("m2"), "바뀐 사람은 원래 주로");
-  /* 빼기 — 한 사람만 빠지고 짝은 남는다 */
-  app.rgPlace("rg1", "m1", w0, null);
-  assert.deepEqual(weeks()[0].slots[0], [other]);
-  /* 쉼 — 함께 발표째로 한 주 밀린다 */
-  app.rgPlace("rg1", "m6", null, w0, 2, { join: true });
-  const before = weeks()[0].slots.map((x) => x.slice());
-  app.rgSkip("rg1", "semN", w0);
-  const nextLive = weeks().find((x) => !x.off && x.wk > w0);
-  assert.deepEqual(nextLive.slots, before);
-  assert.doesNotThrow(() => app.doRender());
+  assert.deepEqual(weeks()[0].seats.slice(0, 2), ["m1", "m2"]);
+  assert.deepEqual(Object.values(state.rotations.rg1.weeks[w0].who).sort(), [1, 2, 3]);
+  const w1 = weeks()[1].wk;
+  state.rotations.rg1.weeks[w0] = { who: { m1: 1, m2: 1 }, papers: { m1: "A", m2: "B" } };
+  app.rgSkip("rg1", "semN", w0, true);
+  assert.deepEqual(state.rotations.rg1.weeks[w1].who, { m1: 1, m2: 2 });
+  assert.deepEqual(weeks()[1].papers, { m1: "A", m2: "B" });
+  app.rgUnskip("rg1", "semN", w0, true);
+  assert.deepEqual(state.rotations.rg1.weeks[w0].who, { m1: 1, m2: 2 });
+  assert.deepEqual(weeks()[0].papers, { m1: "A", m2: "B" });
 });
 
 /* ---------------- 지워진 회차, 떠난 사람, 밀고 당기기 ---------------- */
@@ -649,7 +641,7 @@ test("막 끝난 회차를 잘못 취소했다가 다시 진행하면 순서가 
   state.semesters.semP = { name: "진행 중 학기", startDate: mon, endDate: A(mon, 16 * 7 - 3), ts: 3 };
   delete state.semesters.semN; delete state.semesters.cur; for (const id of app.occurrencesOf("rg1")) delete state.events[id];
   app.confirmMeeting("rg1", D(A(mon, 1), 10, 30), D(A(mon, 1), 12), true);
-  const W = () => app.rgWeeks("rg1", "semP"), ord = () => JSON.stringify(W().map((w) => w.slots));
+  const W = () => app.rgWeeks("rg1", "semP"), ord = () => JSON.stringify(W().map((w) => w.seats));
   state.rotations = { rg1: { weeks: Object.fromEntries(W().map((w, i) => [w.wk, { who: { ["m" + (i % 6 + 1)]: 1 } }])) } };
   const old = ord(), last = W().findIndex((w) => w.e > Date.now()) - 1;
   app.toggleOcc(W()[last].live[0], true, true); assert.notEqual(ord(), old);

@@ -29,7 +29,7 @@ const EXPORTS = [
   "calCount", "calText", "viewFind", "findItems", "parseDay", "hashOf", "readHash", "confCell", "blockPeople", "allDayRow", "pendClash", "pzDropMany", "pzFits", "pendRow",
   "viewPickCard", "viewLoad", "viewMeetingRow", "rgMonths", "viewSemForm", "avRuns", "avPut", "avReplace", "avPrev", "avHits", "avSlots", "usualSlots", "viewExceptionModal", "viewSubscribeModal", "evClashHtml", "xHitsHtml",
   "calICS", "stageRow", "peopleField", "rgNo", "awayHits", "durTxt",
-  "rgSplit", "rgSetSplit", "rgSetPeriodSplit", "rgSetRank", "rgRankOf", "rgSeatGroup", "rgSlots", "confByDate", "confShown", "confToggle", "viewConfStrip",
+  "rgSplit", "rgSetSplit", "rgSetPeriodSplit", "rgSetRank", "rgRankOf", "rgSeatGroup", "confByDate", "confShown", "confToggle", "viewConfStrip",
   "pzLeft", "occWk", "atHome", "rgTalks", "rgWeekOf", "rgDrop", "rgSetRoster", "rgUpdate", "setMemberActive", "noteUndo", "viewXList", "fromWeek", "leadMap", "occTimeOf", "putPart", "addMember", "pzHeld", "pzRuns", "canSwapSeries", "myNextTalk", "tick",
 ];
 
