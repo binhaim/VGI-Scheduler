@@ -41,7 +41,7 @@ function reset(opts = {}) {
       mt2: { title: "CE 위클리", type: "meeting", durationMin: 60, participants: { m1: true, m0: true },
         recurrence: { freq: "weekly", interval: 1, until: A(TODAY, 60) }, status: "planning", ts: 2 },
     },
-    rgMt: "", rgSem: "", rgPick: null, rgSemDraft: null, rgRosterOpen: false,
+    rgMt: "", rgSem: "", rgPick: null, rgView: "map", rgSemDraft: null, rgRosterOpen: false,
     mtDraft: null, batch: null, calWeekend: false, mtView: "board", mtSel: "", mtQ: "", weekCancel: null, menu: null, semDraft: null,
     calMode: "week", calWeek: app.weekOf(TUE1)[0], calMonth: TUE1.slice(0, 7), calPick: null,
     calMember: "", calProject: "", calType: "", occPast: {},
@@ -790,4 +790,53 @@ test("기간별 발표 인원은 서로 독립적으로 바꾸고, 빈 그룹 �
   assert.ok(weeks().every(w => !w.all.length));
   app.runUndo();
   assert.ok(weeks().every(w => w.all.length));
+});
+
+const summaryRow = (html, wk) => html.match(new RegExp(`<tr data-wk="${wk}"[\\s\\S]*?<\\/tr>`))?.[0] || "";
+
+test("요약 보기에서 학기와 방학 회차, 남은 회차, 미정 자리 및 개인별 제목을 표시한다", () => {
+  reset({ me: "m1" }); addBreakMeetings(); seniorize("m1", "m2");
+  app.rgSetPeriodSplit("rg1", periodRules);
+  app.rgFill("rg1", "semN");
+  const w = weeks();
+  app.rgPlace("rg1", w[1].seats[0], w[1].wk, null);
+  app.setOccCancel(w[3].live[0], true, true);
+  delete state.events[w[4].live[0]];
+  state.rotations.rg1.weeks[w[0].wk].papers = { m1: "논문 A", m3: "논문 <B>" };
+  state.rotations.rg1.weeks[w[3].wk].note = "학회 때문에 휴식";
+  assert.match(app.viewReading(), /data-act="rgview" data-v="summary"/);
+  state.rgView = "summary";
+  const html = app.viewReading();
+  assert.match(html, /class="on" data-act="rgview" data-v="summary"/);
+  assert.match(html, /학기 중<b>14회<\/b>[\s\S]*방학<b>2회<\/b>[\s\S]*남은 회차<b>16회<\/b>[\s\S]*발표 미정<b>1자리<\/b>/);
+  assert.match(summaryRow(html, w[0].wk), /class="me">가윤<\/b><span>논문 A<\/span>[\s\S]*다솜<\/b><span>논문 &lt;B&gt;<\/span>/);
+  assert.match(summaryRow(html, w[1].wk), /미정/);
+  assert.match(summaryRow(html, w[3].wk), /쉼[\s\S]*학회 때문에 휴식/);
+  assert.match(summaryRow(html, w[4].wk), /회차 없음/);
+  assert.doesNotMatch(html, /data-act="rgchip"|data-act="rgfill"|data-act="rgpaper"/);
+  assert.match(html, /data-act="rgcopy"[\s\S]*data-act="rgpng"/);
+  const copied = app.rgText("rg1", "semN", true);
+  assert.match(copied, /일정 요약\n학기 중 14회 · 방학 2회 · 남은 회차 16회 · 발표 미정 1자리/);
+  assert.match(copied, /가윤 — 논문 A \/ 다솜 — 논문 <B>/);
+  assert.match(copied, /미정/);
+  assert.match(copied, /쉼 \(학회 때문에 휴식\)/);
+  state.rgView = "map";
+  assert.match(app.viewReading(), /data-act="rgfill"/);
+});
+
+test("요약 및 글 복사는 옮겨진 회차를 실제 날짜와 시각 순으로 표시한다", () => {
+  reset({ me: "m1", managers: { m0: true } }); app.rgFill("rg1", "semN");
+  const w = weeks(), date = A(ds(new Date(w[1].s)), 2);
+  app.moveOccurrence(w[0].live[0], D(date, 14), D(date, 15, 30));
+  state.rgView = "summary";
+  const html = app.viewReading();
+  const rows = Array.from(html.matchAll(/<tr data-wk="([^"]+)"/g), m => m[1]);
+  assert.deepEqual(rows.slice(0, 3), [w[1].wk, w[0].wk, w[2].wk]);
+  assert.match(summaryRow(html, w[1].wk), /class="rg-dd">다음/);
+  assert.match(summaryRow(html, w[0].wk), /14:00~15:30/);
+  assert.doesNotMatch(summaryRow(html, w[0].wk), /class="rg-dd">다음/);
+  const lines = app.rgText("rg1", "semN", true).split("\n").slice(3);
+  assert.match(lines[0], /^2주 .*10:30~12:00/);
+  assert.match(lines[1], /^1주 .*14:00~15:30/);
+  assert.doesNotThrow(() => app.doRender());
 });

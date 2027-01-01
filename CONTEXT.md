@@ -152,6 +152,7 @@ events/{evid}        { title, type, start(ms), end(ms), participants:{mid:true},
       한 그룹이 비면 그 자리만 비운다. 명단 사이드바가 그룹 칸(`data-rggroup`)으로 나뉘어 끌어 옮기면 소속이 바뀌고(→S/→J 버튼도),
       해제해도 `rank`는 남겨 둔다. **표의 발표 칸에는 Senior/Junior를 표시하지 않는다**(머리·색·표시 없음, 사용자 요청) — 구분은 명단 사이드바와 채우기 규칙에만.
     - **학기/방학별 발표 인원** — `periodSplit`을 켜면 학기 중과 방학의 Senior/Junior 인원을 별도로 정한다(기본 학기 0+1, 방학 1+1). 기존 공통 규칙(`split`, `perWeek`)보다 우선하며, 방학 회차도 채우기·다시 짜기·비우기에 포함한다. 쉬기/다시 진행은 같은 기간 안에서 발표자를 민다. 기존에 배정한 발표자는 설정을 바꾸는 것만으로 바뀌지 않으며, 새 규칙은 자동 배정에 적용한다.
+    - **일정 요약** — `rgView`로 발표표와 요약을 바꾼다. 요약은 `rgWeeks`의 실제 회차 날짜순에 따라 일시·회차·발표자별 논문 제목·메모·쉼 여부를 표시한다. 남은 회차 및 미정 자리 수는 쉼과 회차 없음·지난 주를 제외한다. 글 복사와 PNG 내보내기는 선택한 보기를 따른다.
     - **개인별 발표** — 한 발표 자리에는 한 사람만 배정한다. `rgSeats`의 자리마다 멤버 ID 또는 `null`, `all`은 전체 발표자다. 예전에 저장된 중복 번호와 설정 인원 초과 기록은 별도 줄로 읽고, 발표 순서를 수정할 때 번호를 정리한다. 논문 제목(`papers`)은 각 발표자별로 저장한다.
     - Firebase multi-path update(`weeks/{wk}/who/{mid}` 같은 키)를 쓰므로 `tests/harness.mjs`·`tests/preview.mjs`의 update 스텁도 슬래시 경로를 처리하게 고쳤다.
     - 테스트는 `tests/reading.test.mjs`. 남은 것: 개인 구독 피드(`calendar/generate.js`)에는 아직 발표자가 안 들어간다 — `rotations`를 읽어 DESCRIPTION에 넣으면 된다.
